@@ -10,7 +10,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "1.9"
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
     DEVELOPMENT_TEAM: "33L468BTR2"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"
@@ -64,6 +64,10 @@ targets:
         BGTaskSchedulerPermittedIdentifiers:
           - com.sekineapp.sekine.refresh
           - com.sekineapp.sekine.nightly
+        CFBundleURLTypes:
+          - CFBundleURLName: com.sekineapp.sekine
+            CFBundleURLSchemes:
+              - sekine
         CFBundleLocalizations:
           - tr
           - en
