@@ -37,6 +37,8 @@ struct MainTabView: View {
                 .tabItem { Label("Ayarlar", systemImage: "gearshape") }.tag("settings")
         }
         .task { await maybeAskForReview() }
+        // App Store In-App Event deep link'i: sekine://<sekme> (ör. sekine://monthly).
+        .onOpenURL { url in selection = Self.tab(for: url) }
         .alert(
             "Konum değişti mi?",
             isPresented: Binding(
@@ -85,5 +87,14 @@ struct MainTabView: View {
         }
         #endif
         return "home"
+    }
+
+    static let tabs: Set<String> = ["home", "monthly", "qibla", "spiritual", "settings"]
+
+    /// Bilinmeyen/boş yol → Bugün sekmesi (deep link dışarıdan gelir, güvenilmez girdi).
+    static func tab(for url: URL) -> String {
+        guard url.scheme?.lowercased() == "sekine", let host = url.host?.lowercased(),
+              tabs.contains(host) else { return "home" }
+        return host
     }
 }
