@@ -174,10 +174,16 @@ actor RollingScheduler {
     /// olmamış gibi devam edebiliyordu).
     private var activeTokens: Set<RescheduleToken> = []
 
+    /// Zamanlama kararlarının "şimdi"si. Üretimde `Date()`; testler sabit bir an enjekte eder
+    /// (Ramazan/DST gibi takvime bağlı davranışlar testleri bugünün tarihine bağımlı yapmasın).
+    private let clock: @Sendable () -> Date
+
     init(center: NotificationScheduling = UNUserNotificationCenter.current(),
-         expiredTokenTTL: TimeInterval = 60) {
+         expiredTokenTTL: TimeInterval = 60,
+         clock: @escaping @Sendable () -> Date = { Date() }) {
         self.center = center
         self.expiredTokenTTL = expiredTokenTTL
+        self.clock = clock
     }
 
     /// `BackgroundRefresh`'in `expirationHandler`'ından (senkron bir closure olduğu için
@@ -276,7 +282,7 @@ actor RollingScheduler {
 
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = schedule.timeZone
-        let now = Date()
+        let now = clock()
 
         let desired = buildDesiredItems(from: schedule, now: now, cal: cal, config: config)
         let desiredIDs = Set(desired.map(\.identifier))

@@ -28,7 +28,12 @@ private final class MockNotificationCenter: NotificationScheduling, @unchecked S
         for id in identifiers { pending.removeValue(forKey: id) }
     }
 
+    /// Testler için: true iken `add()` hata fırlatır (replace-başarısızlığı yolu).
+    var failAdds = false
+    struct AddFailure: Error {}
+
     func add(_ request: UNNotificationRequest) async throws {
+        if failAdds { throw AddFailure() }
         addCallCount += 1
         addedRequests.append(request)
         pending[request.identifier] = request // UNUserNotificationCenter'ın kendi replace garantisi
@@ -694,9 +699,9 @@ final class RamadanNotificationTests: XCTestCase {
     private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = tz; return c }
 
     /// `count` ardışık gün (yarından başlar). `hicriMonth` verilirse Diyanet-kesin sayılır.
-    private func schedule(days count: Int, hicriMonth: Int?) -> PrayerSchedule {
+    private func schedule(days count: Int, hicriMonth: Int?, base: Date = Date()) -> PrayerSchedule {
         let cal = self.cal
-        let today = cal.startOfDay(for: Date())
+        let today = cal.startOfDay(for: base)
         let days: [PrayerDay] = (1...count).map { i in
             let start = cal.date(byAdding: .day, value: i, to: today)!
             func at(_ h: Int, _ m: Int = 0) -> Date {
@@ -727,10 +732,18 @@ final class RamadanNotificationTests: XCTestCase {
             ramadanReminders: ramadan, sahurLeadMinutes: lead)
     }
 
-    private func run(_ s: PrayerSchedule, _ c: SchedulerConfig) async -> (MockNotificationCenter, RescheduleResult) {
+    private func run(_ s: PrayerSchedule, _ c: SchedulerConfig,
+                     now: Date? = nil) async -> (MockNotificationCenter, RescheduleResult) {
         let mock = MockNotificationCenter()
-        let result = await RollingScheduler(center: mock).reschedule(from: s, config: c)
+        let scheduler = now.map { fixed in RollingScheduler(center: mock, clock: { fixed }) }
+            ?? RollingScheduler(center: mock)
+        let result = await scheduler.reschedule(from: s, config: c)
         return (mock, result)
+    }
+
+    /// Sabit tarih (Europe/Istanbul 12:00).
+    fileprivate func day(_ y: Int, _ m: Int, _ d: Int) -> Date {
+        cal.date(from: DateComponents(timeZone: tz, year: y, month: m, day: d, hour: 12))!
     }
 
     func testRamadanDayGetsSahurAtFajrMinusLeadKeyedByFastingDay() async throws {
@@ -764,8 +777,9 @@ final class RamadanNotificationTests: XCTestCase {
     }
 
     func testNoRamadanBehaviourWithoutDiyanetHijriData() async throws {
-        let s = schedule(days: 3, hicriMonth: nil)
-        let (mock, _) = await run(s, config())
+        // Sabit tarih: hicri veri yok → Ramazan davranışı yok (Ramazan ayında çalışsa bile).
+        let base = day(2027, 2, 15)
+        let (mock, _) = await run(schedule(days: 3, hicriMonth: nil, base: base), config(), now: base)
         XCTAssertTrue(mock.pending.keys.allSatisfy { !$0.contains(".sahur.") })
         XCTAssertEqual(mock.pending.count, 3 * 5)
     }
@@ -875,5 +889,70 @@ extension RamadanNotificationTests {
         XCTAssertTrue(mock.pending.keys.contains { $0.contains(".sahur.") })
         await scheduler.reschedule(from: s, config: config(ramadan: false))
         XCTAssertFalse(mock.pending.keys.contains { $0.contains(".sahur.") })
+    }
+}
+
+extension RamadanNotificationTests {
+    // MARK: Takvim sınırları (park dalından taşındı, 15 Kas 2026)
+
+    func testFailedReplaceLeavesExistingMainNotificationsUntouched() async throws {
+        // Geçici add() hatası, hâlâ istenen ana vakit bildirimlerini SİLMEMELİ.
+        let s = schedule(days: 2, hicriMonth: 9)
+        let mock = MockNotificationCenter()
+        let scheduler = RollingScheduler(center: mock)
+        await scheduler.reschedule(from: s, config: config())
+        let mains = Set(mock.pending.keys.filter { $0.contains(".main.") })
+        XCTAssertFalse(mains.isEmpty)
+        mock.failAdds = true
+        let result = await scheduler.reschedule(from: s, config: config(ramadan: false))
+        XCTAssertGreaterThan(result.failed, 0)
+        XCTAssertTrue(mains.isSubset(of: Set(mock.pending.keys)), "hata yolunda ana vakit bildirimleri silinmemeli")
+    }
+
+    func testSahurAcrossDSTGapIsScheduledAtCorrectLocalComponents() async throws {
+        // Berlin 28 Mart 2027: 02:00→03:00 (DST). İmsak 03:20 yerel; 45 dk öncesi mutlak zamanda
+        // 01:35 (CET) olmalı ve tetikleyici bileşenleri yerel saatte bunu yansıtmalı.
+        let berlin = TimeZone(identifier: "Europe/Berlin")!
+        var bc = Calendar(identifier: .gregorian); bc.timeZone = berlin
+        let start = bc.date(from: DateComponents(timeZone: berlin, year: 2027, month: 3, day: 28))!
+        func at(_ h: Int, _ m: Int) -> Date {
+            bc.date(from: DateComponents(timeZone: berlin, year: 2027, month: 3, day: 28, hour: h, minute: m))!
+        }
+        let times = [PrayerTime(prayer: .fajr, date: at(3, 20)), PrayerTime(prayer: .dhuhr, date: at(13, 0)),
+                     PrayerTime(prayer: .asr, date: at(16, 30)), PrayerTime(prayer: .maghrib, date: at(20, 0)),
+                     PrayerTime(prayer: .isha, date: at(22, 0))]
+        let d = PrayerDay(dayStart: start, times: times, hicriDate: "20 Ramazan", hicriMonth: 9, hicriDay: 20)
+        let s = PrayerSchedule(placeName: "Berlin", latitude: nil, longitude: nil,
+                               timeZoneIdentifier: berlin.identifier, source: "diyanet",
+                               fetchedAt: Date(), days: [d])
+        let mock = MockNotificationCenter()
+        let fixedNow = bc.date(from: DateComponents(timeZone: berlin, year: 2027, month: 3, day: 27, hour: 12))!
+        await RollingScheduler(center: mock, clock: { fixedNow }).reschedule(from: s, config: config(lead: 45))
+        let id = "\(RollingScheduler.v2Prefix)sahur.\(ExtraNotifications.dateKey(start, bc))"
+        let comps = (mock.pending[id]?.trigger as? UNCalendarNotificationTrigger)?.dateComponents
+        XCTAssertEqual(comps?.day, 28)
+        XCTAssertEqual(comps?.hour, 1)
+        XCTAssertEqual(comps?.minute, 35)
+    }
+
+    func testSahurBeforeMidnightIsKeyedByFastingDay() async throws {
+        // İmsak 00:20, 45 dk önce → bildirim bir önceki takvim günü 23:35'te; kimlik oruç gününe bağlı.
+        let cal = self.cal
+        let start = cal.startOfDay(for: day(2027, 6, 21))
+        let times = [PrayerTime(prayer: .fajr, date: start.addingTimeInterval(20 * 60)),
+                     PrayerTime(prayer: .dhuhr, date: start.addingTimeInterval(13 * 3600)),
+                     PrayerTime(prayer: .asr, date: start.addingTimeInterval(17 * 3600)),
+                     PrayerTime(prayer: .maghrib, date: start.addingTimeInterval(21 * 3600)),
+                     PrayerTime(prayer: .isha, date: start.addingTimeInterval(23 * 3600))]
+        let d = PrayerDay(dayStart: start, times: times, hicriDate: "1 Ramazan", hicriMonth: 9, hicriDay: 1)
+        let s = PrayerSchedule(placeName: "Yüksek enlem", latitude: nil, longitude: nil,
+                               timeZoneIdentifier: tz.identifier, source: "diyanet",
+                               fetchedAt: Date(), days: [d])
+        let (mock, _) = await run(s, config(lead: 45), now: day(2027, 6, 20))
+        let id = "\(RollingScheduler.v2Prefix)sahur.\(ExtraNotifications.dateKey(start, cal))"
+        let comps = (mock.pending[id]?.trigger as? UNCalendarNotificationTrigger)?.dateComponents
+        XCTAssertEqual(comps?.day, 20, "bir önceki takvim günü")
+        XCTAssertEqual(comps?.hour, 23)
+        XCTAssertEqual(comps?.minute, 35)
     }
 }
