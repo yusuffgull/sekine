@@ -26,7 +26,7 @@ yükseltildi. İçeriği:
 - [~] Diyanet-dışı kaynakta Ramazan bildirimi — PARK (VISION RET) · [~] R1 bütçe tahsisçisi — YAPILMAYACAK (19 Eki)
 - [ ] Cihaz doğrulaması (TestFlight 1.9 (13)): bildirim, widget, komplikasyon, Live Activity, BG yenileme, deep link
 - [ ] Mağaza: 1.9 (13) + 5 In-App Event aynı gönderimde "Add for Review" (cihaz testi sonrası)
-- [ ] App Privacy kararı (şu an "Data Not Collected"; öneri Coarse Location) · [ ] Featuring taslağını gönder
+- [x] App Privacy: Coarse Location, not linked, App Functionality, no tracking (20 Kas yayınlandı) · [x] Featuring gönderildi (20 Kas) · [x] build 13 → 1.9'a bağlandı
 
 ## Gönderim öncesi kalan (kullanıcı)
 - [ ] Gerçek cihazda sandbox satın alma + restore (yıllık ve ömürlük)
@@ -44,7 +44,7 @@ yükseltildi. İçeriği:
       dinleyici paneli kapısı; olmazsa yerel müezzin kaydı. Kod kapısı hazır: dosya
       (`ezan.caf`, `ezan-full.m4a` → `Sekine/Resources/Audio/`) eklenince aktifleşir.
 - [ ] **In-App Events** — metinler hazır (`docs/in-app-events.md`); tarih doğrulama + ASC girişi kullanıcıda
-- [ ] Featuring nomination (Aralık başına kadar), Search Ads (10–30$/ay)
+- [x] Featuring nomination (20 Kas gönderildi), Search Ads (10–30$/ay)
 - [ ] Diaspora için İngilizce/Almanca keyword yerelleştirmesi (ASC, kod dışı)
 - [ ] 2–3 hafta sonra ASC Analytics: dönüşüm (hedef ≥%1.6), "ezan vakti" sırası (baseline ~70)
 
