@@ -1,5 +1,14 @@
 # Kararlar (ADR-lite)
 
+## 2026-11-20 — Apple Search Ads denemesi: Advanced, TR, 10 $, CPI kararı
+**Karar:** Advanced kampanya, yalnız Türkiye, yalnız Exact Match, max CPT 0,10 $ (üst sınır 0,15 $), toplam 10 $;
+1.9 yayınlandıktan sonra, Ramazan Custom Product Page'ine bağlı, Sort Café ile aynı gün. **Neden:** 1.9 ile Ramazan
+özellikleri çıkıyor; amaç kendini ödeyen reklam değil, CPI ve sayfa dönüşümü ölçümü. **Elenen:** Basic (kelime
+seçimi, CPP ve kelime raporu yok); Search Match (küçük bütçeyi alakasız sorgulara harcar); rakip marka kelimeleri
+(şikayet riski); şimdi 1.8'e reklam (Ramazan özellikleri yok). **Ölçüm sınırı:** AdServices atıfı yok; ~40 indirmede
+ödeme eşiği (%2,5 = 1 kullanıcı) gürültü → karar CPI ile, ödeme dönüşümü yalnız yön gösterir.
+Detay: `docs/search-ads-trial.md`.
+
 ## 2026-09-30 — Gizlilik/destek URL'leri kendi alan adına taşındı
 **Karar:** Sekine'nin Support/Marketing/Privacy URL'leri GitHub repo/PRIVACY.md'den https://yusuffiratgul.com/sekine/
 adresine taşındı (ASC 1.7 kaydı). **Neden:** tüm uygulamalar tek geliştirici sitesinde toplandı; AdMob app-ads.txt

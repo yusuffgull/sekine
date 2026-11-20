@@ -1,5 +1,7 @@
 # Handoff
 
+> **20 Kas 2026 (5):** Apple Search Ads denemesi hazırlandı (`docs/search-ads-trial.md`); para harcanmadı, kampanya açılmadı. Bekleyenler: (a) kullanıcı onayıyla 1.9 açıklamasının ilk satırları, (b) 1.9 yayınlandıktan sonra Promo Text + Ramazan CPP (kullanıcı onayıyla), (c) kullanıcı Search Ads hesabını/ödemeyi/kampanyayı açar, Sort Café ile aynı gün.
+
 > **20 Kas 2026 (4):** ASC Age Rating yeni sorular doğrulandı (Shared Location = No, Dating and Relationships = No, diğerleri No/None, 4+; değişiklik yapılmadı). Kullanıcı onayıyla **China mainland dağıtımı kapatıldı** (175 → 174, "Processing to Not Available"): Security Assessment + AIGC beyanı eksik, belge yok; geri alınabilir. App Compliance formları DOLDURULMADI. **Vietnam açık bırakıldı** (Game License yalnızca oyunlar için, Sekine oyun değil).
 
 > **20 Kas 2026 (3):** Kullanıcı TestFlight cihaz testini onayladı. **1.9 (14) + 5 In-App Event App Review'a GÖNDERİLDİ** (tek gönderim, "6 Items Submitted", Waiting for Review). Yayın: onaydan sonra otomatik, tüm kullanıcılara hemen, puan korunur. Sırada: inceleme sonucu (e-posta); onaylanınca `yusuffiratgul-com`'daki yuvarlama cümlesi commit'i (93b8702) push edilebilir (kullanıcı onayıyla).
