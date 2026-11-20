@@ -22,11 +22,11 @@ yükseltildi. İçeriği:
 ## Ramazan 2027 (18 Eki 2026) — ayrıntı: `docs/ramadan-2027-plan.md`
 - [x] R0 HijriEstimate · [x] R2 sahur/iftar bildirimi · [x] R3 imsakiye + paylaşım kartı · [x] R5a Ramazan widget
 - [x] Watch komplikasyonu · [x] DST/gece yarısı sahur/başarısız-replace testleri (15 Kas, park dalından)
-- [x] Kıble hizalanma titreşimi (±5°/±10° histerezis) — build 13'te YOK
+- [x] Kıble hizalanma titreşimi (±5°/±10° histerezis) → 1.9 (14)
 - [x] In-App Event deep link'i `sekine://<sekme>` (ASC zorunlu tuttu; 1.8'de scheme yoktu) → 1.9 (13)
 - [~] Diyanet-dışı kaynakta Ramazan bildirimi — PARK (VISION RET) · [~] R1 bütçe tahsisçisi — YAPILMAYACAK (19 Eki)
-- [ ] Cihaz doğrulaması (TestFlight 1.9 (13)): bildirim, widget, komplikasyon, Live Activity, BG yenileme, deep link
-- [ ] Mağaza: 1.9 (13) + 5 In-App Event aynı gönderimde "Add for Review" (cihaz testi sonrası)
+- [ ] Cihaz doğrulaması (TestFlight 1.9 (14)): bildirim, widget, komplikasyon, Live Activity, BG yenileme, deep link
+- [ ] Mağaza: 1.9 (14) + 5 In-App Event aynı gönderimde "Add for Review" (cihaz testi sonrası)
 - [x] App Privacy: Coarse Location, not linked, App Functionality, no tracking (20 Kas yayınlandı) · [x] Featuring gönderildi (20 Kas) · [x] build 13 → 1.9'a bağlandı
 
 ## Gönderim öncesi kalan (kullanıcı)

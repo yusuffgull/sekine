@@ -1,6 +1,6 @@
 # Handoff
 
-> **20 Kas 2026 (2):** TestFlight'ta "Dahili" iç test grubu yoktu (uygulama görünmüyordu); oluşturuldu, kullanıcı eklendi (Invited), otomatik dağıtım açık. Kıble hizalanma titreşimi `main`'de (`QiblaAlignment`: ±5° giriş, ±10° çıkış; yalnız gerçek pusula + doğrulanmış açı varken; 158 test yeşil). 1.9 (13) bunu İÇERMEZ — 1.9'a girecekse build 14 gerekir.
+> **20 Kas 2026 (2):** TestFlight'ta "Dahili" iç test grubu yoktu (uygulama görünmüyordu); oluşturuldu, kullanıcı eklendi (Invited), otomatik dağıtım açık. Kıble hizalanma titreşimi `main`'de (`QiblaAlignment`: ±5° giriş, ±10° çıkış; yalnız gerçek pusula + doğrulanmış açı varken; 158 test yeşil). 1.9 (13) bunu içermez → **1.9 (14) yüklendi** (20 Kas 14:46, main d7c771f), ASC'de işleniyor. Sırada: işlenince 1.9 sürümüne 13 yerine 14'ü bağla; cihaz testi 14 ile yapılacak (Dahili grubuna otomatik düşer).
 
 > **20 Kas 2026:** Featuring nomination "Sekine 1.9 - Ramazan 2027" Apple'a GÖNDERİLDİ (Submitted). Build 13 işlendi ve 1.9 sürümüne bağlandı (build 12 yerine, kaydedildi). App Privacy YAYINLANDI: Coarse Location, Data Not Linked to You, yalnız App Functionality, tracking yok. Sırada: TestFlight cihaz testi 1.9 (13) → 1.9 + 5 etkinlik "Add for Review" (kullanıcı onayıyla).
 
