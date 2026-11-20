@@ -1,5 +1,7 @@
 # Handoff
 
+> **20 Kas 2026 (4):** ASC Age Rating yeni sorular doğrulandı (Shared Location = No, Dating and Relationships = No, diğerleri No/None, 4+; değişiklik yapılmadı). Kullanıcı onayıyla **China mainland dağıtımı kapatıldı** (175 → 174, "Processing to Not Available"): Security Assessment + AIGC beyanı eksik, belge yok; geri alınabilir. App Compliance formları DOLDURULMADI. **Vietnam açık bırakıldı** (Game License yalnızca oyunlar için, Sekine oyun değil).
+
 > **20 Kas 2026 (3):** Kullanıcı TestFlight cihaz testini onayladı. **1.9 (14) + 5 In-App Event App Review'a GÖNDERİLDİ** (tek gönderim, "6 Items Submitted", Waiting for Review). Yayın: onaydan sonra otomatik, tüm kullanıcılara hemen, puan korunur. Sırada: inceleme sonucu (e-posta); onaylanınca `yusuffiratgul-com`'daki yuvarlama cümlesi commit'i (93b8702) push edilebilir (kullanıcı onayıyla).
 
 > **20 Kas 2026 (2):** TestFlight'ta "Dahili" iç test grubu yoktu (uygulama görünmüyordu); oluşturuldu, kullanıcı eklendi (Invited), otomatik dağıtım açık. Kıble hizalanma titreşimi `main`'de (`QiblaAlignment`: ±5° giriş, ±10° çıkış; yalnız gerçek pusula + doğrulanmış açı varken; 158 test yeşil). 1.9 (13) bunu içermez → **1.9 (14) yüklendi** (20 Kas 14:46, main d7c771f), işlendi ve **1.9 sürümüne bağlandı** (13 yerine, kaydedildi). Sırada: TestFlight cihaz testi 1.9 (14) → 1.9 + 5 etkinlik "Add for Review" (kullanıcı onayıyla).
