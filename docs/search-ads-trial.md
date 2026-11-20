@@ -1,5 +1,7 @@
 # Apple Search Ads denemesi (Sekine)
 
+> **ERTELENDİ (21 Kas 2026, kullanıcı kararı — Games oturumu üzerinden iletildi):** Reklama şimdilik para harcanmayacak. Apple Ads'in önerdiği CPT ~1,20 $ (bu planın varsaydığı 0,10–0,15 $'ın ~10 katı) ile 10 $ ≈ 8 tıklama / 3–5 indirme eder; ölçüm çıkmaz. Hesap açıldı, kampanya OLUŞTURULMADI. İleride aday: yalnız Sekine, Ramazan öncesi (Ocak sonu), 30–50 $, Basic (kurulum başına ödeme). Aşağıdaki plan o zamana kadar referans; CPT varsayımları güncellenmeli.
+
 ## Amaç ve dürüst beklenti
 ~10 $ ölçüm/araştırma bütçesi, Sort Café ile eşzamanlı. ASC son 90 gün: 5,5 bin gösterim, 234 ürün sayfası
 görüntüleme, 44 ilk indirme + 31 yeniden indirme, 7 $ gelir, 2 IAP. İndirme başına gelir ≈ 0,09 $ (çok küçük
