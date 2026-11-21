@@ -50,7 +50,7 @@ yükseltildi. İçeriği:
 - [ ] 2–3 hafta sonra ASC Analytics: dönüşüm (hedef ≥%1.6), "ezan vakti" sırası (baseline ~70)
 
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
-> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
+> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. Uygulama başlamadı (21 Kas); sıra/sahiplik: `docs/handoff.md` NEXT.** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
 **BLOCKER**
 - [ ] B1 Diyanet önbelleği yedek kaynakla eziliyor: `PrayerTimeStore.apply()` koşulsuz kaydediyor (PrayerTimeStore.swift:101); Diyanet bir kez cevap vermezse Aladhan (hicri yok, akşam 1–3 dk erken) üstüne yazılır → Ramazan kartı/sahur/iftar/widget/Live Activity kapanır, sahur bildirimleri silinir. Düzeltme: bugünü kapsayan Diyanet verisi yedekle değiştirilmez; yedek yalnız eksik günler için.
 - [ ] B2 Son iftardan sonra (Bayram arifesi akşamı) Bayram sabahı için "imsağa kalan" sayacı: `RamadanInfo.current` ertesi günün hâlâ Ramazan olduğunu kontrol etmiyor (RamadanInfo.swift:43). Test yok.
