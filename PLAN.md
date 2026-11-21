@@ -49,6 +49,22 @@ yükseltildi. İçeriği:
 - [ ] Diaspora için İngilizce/Almanca keyword yerelleştirmesi (ASC, kod dışı)
 - [ ] 2–3 hafta sonra ASC Analytics: dönüşüm (hedef ≥%1.6), "ezan vakti" sırası (baseline ~70)
 
+## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
+> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
+**BLOCKER**
+- [ ] B1 Diyanet önbelleği yedek kaynakla eziliyor: `PrayerTimeStore.apply()` koşulsuz kaydediyor (PrayerTimeStore.swift:101); Diyanet bir kez cevap vermezse Aladhan (hicri yok, akşam 1–3 dk erken) üstüne yazılır → Ramazan kartı/sahur/iftar/widget/Live Activity kapanır, sahur bildirimleri silinir. Düzeltme: bugünü kapsayan Diyanet verisi yedekle değiştirilmez; yedek yalnız eksik günler için.
+- [ ] B2 Son iftardan sonra (Bayram arifesi akşamı) Bayram sabahı için "imsağa kalan" sayacı: `RamadanInfo.current` ertesi günün hâlâ Ramazan olduğunu kontrol etmiyor (RamadanInfo.swift:43). Test yok.
+- [ ] B3 Widget/komplikasyon gece yarısı güncellenmiyor (RamadanWidget.swift:30, RamadanComplication.swift:29 yalnız imsak/akşam entry'si; `WidgetCenter` hiç çağrılmıyor) → 00:00–imsak arası gün numarası uygulamayla farklı; Ramazan'ın ilk gecesi widget "1 gün kaldı" derken sahur bildirimi gelir.
+- [ ] B4 Paywall olmayan/ücretsiz şeyleri satıyor (PaywallView.swift:15-17): "Tam ezan sesi (birden fazla müezzin)" — ses dosyası YOK; "uygulama ikonları" ücretsiz; "Dua, zikir ve Esmaül Hüsna" ücretsiz (mağaza da ücretsiz diyor). App Review 2.3/3.1 + iade riski.
+- [ ] B5 İftar Live Activity iftarda bitmiyor: kilit ekranında donmuş "0:00" uygulama açılana kadar kalır (IftarLiveActivityManager.swift). Reklamda gösterilecek özellik.
+**RISK / yapılmalı**
+- [ ] PrivacyInfo.xcprivacy yok (UserDefaults vb. required-reason API beyanı).
+- [ ] Gerçek cihazda satın alma + geri yükleme (yıllık + ömürlük) — HİÇ yapılmadı (kullanıcı).
+- [ ] Oruç takibinde geçmiş günü düzeltme yok; 00:00–imsak arası "bugün tuttum" ertesi güne yazılıyor (FastingTracker.swift:21).
+- [ ] Testler: Diyanet→yedek ezilme, Ramazan 29/30→Bayram, widget timeline, Live Activity bitişi.
+- [ ] Çökme verisi yok (ASC "Not Enough Data") — reklam trafiğinde körüz.
+**Doğrulandı (OK):** Ramazan/gün no yalnız Diyanet hicrisinden; hicri yoksa tahmin YOK; Bayram günü kart yok; DST 2027'de Ramazan sonrası; 64 bildirim sınırı gerçek sayıyla; Diyanet tarihleri (8 Şub başlangıç, 5 Mar Kadir, 9 Mar Bayram) etkinliklerle uyumlu; mağaza metnindeki özelliklerin hepsi kodda var (Watch uygulaması Premium).
+
 ## Tarihli mağaza işleri (unutulmasın — 21 Kas 2026)
 > Her madde kendi tarihinde yapılır; yapınca işaretle ve `docs/handoff.md`'ye not düş.
 > Google Takvim'de hatırlatmalar var (21 Kas 2026 eklendi, 10:00, bildirimli): 23 Kas CPP sonucu · 28 Kas Regaib · 8 Oca 1.10 ekran sırası kararı · 25 Oca Apple Ads değerlendirme · 11 Mar Ramazan metinlerini geri al (1 gün önce de uyarır). Tarih değişirse takvimi de güncelle.
