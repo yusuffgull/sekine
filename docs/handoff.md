@@ -30,85 +30,36 @@
 >
 > **8 Eki 2026:** 1.8 (11) App Review'a gönderildi (Waiting for Review). İçerik: Zikir sekmesinde kuran.diyanet.gov.tr bağlantısı, rating politikası, konum/gizlilik metinleri (PRIVACY.md + site + Info.plist), export compliance anahtarı. 5 In-App Event hâlâ DRAFT (gönderilmedi). Backlog: ezan sesi, Android.
 
-## CURRENT TASK — 1.7 hazır değil: build yok (30 Eyl 2026)
-ASC'de **1.7 "Prepare for Submission"** kaydı var ama **Build bölümü boş**: metadata (Türkçe "Yenilikler",
-keyword'ler, açıklama, ekran görüntüleri) ASO turunda dolduruldu, kod tarafı yüklenmedi. `project.yml` hâlâ
-1.6 (9). 1.6'dan sonra `main`'de yayınlanmamış düzeltmeler birikti: `6ec1846` RollingScheduler baştan yazımı
-(sessiz bildirim kaybı), `0cebaeb` StoreKit entitlement güvenilirliği, `9b6e71b` Ezan seçici fallback/konum
-yarışı, `c5be592` ASO (reklamsız mesajı, keyword). Bunlar T3 (para akışı + bildirim): 1.7 (10) bump →
-`xcodegen generate` + `./scripts/verify-xcode-cloud.sh` → NATASHA review → arşiv/yükle → ASC'de build seç → submit.
-**Yapıldı (30 Eyl):** ASC 1.7'de Support URL = https://yusuffiratgul.com/sekine/, Marketing URL =
-https://yusuffiratgul.com/, Privacy Policy URL = https://yusuffiratgul.com/sekine/#gizlilik (eskiden GitHub
-PRIVACY.md / repo). Site kaynağı: `~/Documents/repos/yusuffiratgul-com` (GitHub Pages). İletişim e-postası artık
-yusuff.gull@icloud.com (KANONİK iletişim maili — kullanıcı kararı 3 Eki 2026; README/PRIVACY güncellendi, ASC iletişim alanları ayrıca kontrol edilecek).
-**Kullanıcı aksiyonu hâlâ gerekli:** Featuring nomination, Apple Search Ads. Sonraki kod işi: Faz 1 (yıllık abonelik).
-
----
-
-## CURRENT TASK — 1.7 (10) App Review'da (30 Eyl 2026'da gönderildi; sonuç e-postayla)
-**29 Eyl 2026.** `integration/all-features` `main`'e alındı (Faz 1–3 kod işlerinin hepsi),
-sürüm `project.yml`'de 1.7 (10). Kapsam ve gönderim öncesi kullanıcı adımları: `PLAN.md`.
-Gerekçeler: `docs/decisions.md` (2026-09-23 → 09-27). Yol haritası:
-`/Users/yusufgul/.claude/plans/sekinenin-app-store-analytics-immutable-firefly.md`.
-
-**29 Eyl gecesi:** cihaz sandbox testi yapıldı (yıllık $2.99 + ömürlük paywall'da göründü); yıllık abonelik
-ASC'de oluşturuldu (bkz. PLAN.md); 1.7 (10) `xcodebuild archive` + `-exportArchive` (method app-store-connect,
-destination upload, automatic signing, `-allowProvisioningUpdates`) ile yüklendi — bu yöntem Xcode GUI'siz çalışıyor.
-30 Eyl 00:10: build işlendi, ihracat beyanı 'None of the algorithms' (kullanıcı onayıyla), 1.7'ye bağlandı; iOS App 1.7 + Premium Yearly ASC 'Draft Submission'da. GÖNDERİLDİ (30 Eyl, kullanıcı onayıyla; abonelik grubu da taslağa eklenmek zorundaydı). Onaylanınca sürüm otomatik yayınlanır. Reddedilirse: bildirim e-postasını oku, paywall/abonelik metni ve Guideline 3.1.2 ilk şüpheli. Not: sürüm 'Automatically release' — onaydan sonra kendiliğinden yayına çıkar.
-Yayında olan son sürüm 1.6 (9). Bilinçli yapılmayanlar (kullanıcı kararı bekliyor):
-çok aylık imsakiye (onaylı, sıradaki kod işi), Kur'an+meal (lisans), AI ezan (hesap/anahtar).
+## CURRENT TASK — 1.10 Ramazan hazırlık düzeltmeleri (21 Kas 2026)
+Ramazan reklamından önce yapılan denetim (statik kod + 158 test yeşil) 5 engel buldu (`PLAN.md` → "1.10 — Ramazan hazırlık denetimi bulguları"). Düzeltme planı VISION (GPT) incelemesinden geçti: ilk sürüm RET, tüm itirazlar alınarak **Revizyon 2** yazıldı → `docs/1.10-ramadan-readiness-plan.md` (SPEC, tek doğru kaynak). Uygulama BAŞLAMADI: iki ajan başlatılmıştı, kullanıcı context temizliği istediği için dosyaya yazmadan durduruldu. Kodda hiçbir değişiklik yok; `main` = 1.9 (14) yayındaki hâli + doküman commit'leri. Hedef: 1.10 en geç ~10 Oca 2027'de App Review'a, 15 Oca'da mağazada; reklam 1.10 yayından sonra.
 
 ## DONE
-Sürüm bazlı özet `PLAN.md`'de. Buraya yalnızca tekrar araştırılması pahalı olan bağlam:
-
-- **Faz E4 (Apple Watch)** — Core kodu değişmeden watch hedefinde derlendi. Uygulama
-  sırasında çözülen 3 gerçek sorun: `UNNotificationSound(named:)` watchOS'ta yok (sistem
-  sesine düşülüyor), Swift 6 concurrency (nonisolated erişim), bildirim izni her açılışta
-  isteniyordu (artık yalnızca onboarding'te). WatchConnectivity `xcrun simctl pair` ile
-  uçtan uca doğrulandı. Watch app'in TAMAMI premium kilidinde (bilinçli tasarım) →
-  ekran görüntüsü almak için `-uiTestForcePremium` gerekiyor.
-- **Xcode Cloud CI** çalışır durumda; Build + Test kurulumu 24 Ağu 2026'da yeşil doğrulandı
-  (ilk kez testler de CI'da koşuyor). Build 1'den 19'a kadar hiç yeşil
-  build yoktu; Xcode Cloud hiç kullanılmıyordu, tüm gönderimler Xcode GUI'den elle
-  yapılıyordu. `ci_scripts/ci_post_clone.sh` her çalışmada `xcodegen generate` + paket
-  resolve yapıyor ve Xcode Cloud'un zorladığı `IDEPackageOnlyUseVersionsFromResolvedFile`/
-  `IDEDisableAutomaticPackageResolution` defaults'larını temizliyor. Detay:
-  `docs/decisions.md` (2026-08-20). **Kural: `project.yml`/`ci_scripts/` değişince
-  push'tan önce `./scripts/verify-xcode-cloud.sh` çalıştır.**
-  Workflow **Archive/export yapmıyor**, yalnızca Build + Test koşuyor (24 Ağu 2026 kararı,
-  bkz. `docs/decisions.md`): export edilen üç dağıtım paketi hiç kullanılmıyordu ve
-  imzalama yüzünden CI'ı sürekli kırmızı tutuyordu. Release arşivi Xcode'dan elle alınır.
-  **Workflow'un güncel hâli** (ASC'de tutuluyor, repoda değil — sıfırlanırsa referans):
-  · Test - iOS → Platform iOS, Scheme `Sekine`, Required to Pass, Test (Use Scheme Setting),
-    Destination "Recommended iPhones" / Latest from Selected Xcode
-  · Build - iOS → Platform iOS, Scheme `Sekine`, Build For "Any iOS Device"
-  · Post-Actions: BOŞ (TestFlight/App Store dağıtımı yok — imzalama hatası buradan geliyordu)
-  Tek `Sekine` şeması iPhone + Widget + Watch + komplikasyonları birlikte derler (Watch
-  gömülü bağımlılık); ayrı watchOS action'a gerek yok.
+- 1.9 (14) yayında (21 Kas). 5 In-App Event onaylı (Regaib 28 Kas yayın, Miraç, Berat, Ramazan'a Hazırlık, Ramazan Başladı). Promo Text Ramazan metni (canlı). 1.9 açıklaması ilk satırı yenilendi. App Privacy: Coarse Location. Age Rating doğrulandı (4+). Çin anakarası dağıtımı kapalı, Vietnam açık.
+- "Ramazan 2027" Custom Product Page App Review'da (Waiting for Review).
+- Apple Ads hesabı açıldı; reklam ERTELENDİ (CPT önerisi ~1,20 $), kampanya yok — `docs/search-ads-trial.md`.
+- Ramazan hazırlık denetimi + revize 1.10 planı (`docs/1.10-ramadan-readiness-plan.md`).
+- Google Takvim hatırlatmaları: 23 Kas, 28 Kas, 8 Oca, 25 Oca, 11 Mar (PLAN.md "Tarihli mağaza işleri").
 
 ## NEXT
-00. **ASC durumu (4 Eki 2026):** 1.8 sürümü oluşturuldu (Prepare for Submission, build YOK): TR/EN-UK/DE metin+keywords girildi, TR Promotional Text yeniden girildi, review e-postası icloud, App Information EN-UK/DE ad+alt başlık girildi. 5 In-App Event DRAFT olarak hazır (hiçbiri incelemeye eklenmedi): Regaib 10-12 Ara (yayın 28 Kas), Miraç 4-6 Oca (22 Ara), Berat 22-24 Oca (8 Oca), Ramazan'a Hazırlık 18 Oca-8 Şub (4 Oca, Premiere), Ramazan Başladı 8 Şub-9 Mar (25 Oca, Major Update). Görseller `./scripts/generate-event-images.sh` → `store/events/`. Tarihler Umm al-Qura (Diyanet ±1 gün) — başlamadan teyit et; "Add for Review" + gönderim kullanıcı onayıyla.
-0. **AI ezan (30 Eyl):** ElevenLabs Free planda (10k kredi) Music v2 ile 2 aday üretildi ("The Call of Hijaz", "Adhan in Hijaz Makam", elevenlabs.io/app/music/history). Ajan ses dinleyemez → kalite kararı kullanıcı + 3-5 kişilik panel. Free planda MUSIC İNDİRİLEMİYOR ve ticari kullanım yok (arayüz: "indirme ve ticari kullanım için upgrade"); gömmek için ücretli plan (Starter $6/ay) gerekir — kullanıcı satın alır. Onay çıkarsa: `ezan.caf` (≤30sn) + `ezan-full.m4a` → `Sekine/Resources/Audio/`, kod kapısı otomatik açılır.
-1. Kullanıcı: sandbox satın alma/restore testi, ASC yıllık abonelik ürünü, yurtdışı vakit
-   karşılaştırması → Archive → 1.7'yi Submit (bkz. `PLAN.md`).
-2. **Çok-ay/yıllık imsakiye:** yakın 32 gün Diyanet-birebir + ötesi çevrimiçi "yaklaşık"
-   (etiketli). Önce kaynak kararı (Aladhan method=13 vs Awqat Salah+proxy) ve ölçümü genişlet
-   (çok şehir/mevsim/yurt dışı); **iftar için güvenlik payı şart**. Bkz. decisions 2026-09-27.
-3. Kur'an+meal: kullanıcıyla tartışma (seçenekler decisions 2026-09-27; öneri: önce resmî
-   siteye bağlantı + Diyanet izin yazışması). AI ezan: kullanıcı ElevenLabs anahtarını hazırlayınca.
-4. Kullanıcı (kod dışı): In-App Events (`docs/in-app-events.md`, tarih doğrulama), Featuring
-   (Aralık başına kadar), Search Ads, diaspora keyword yerelleştirmesi.
-5. 2–3 hafta sonra ASC Analytics tekrar ölçüm.
-6. Gerçek cihaz: uzun süreli bildirim + BG-refresh, Watch dedup, kıble pusulası.
-7. Kalan kozmetik StoreKit riskleri #1/#2/#3/#5 (düşük öncelik).
+Ortak kurallar (her madde): worktree/branch `fix/ramadan-readiness-1-10` (main'den aç), spec = `docs/1.10-ramadan-readiness-plan.md`. Dini veri: emin değilsen nil/gösterme, ASLA tahmin. Build/test: `xcodegen generate && xcodebuild test -project Sekine.xcodeproj -scheme Sekine -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath /tmp/sekine-dd` (`-project` şart; repo kökündeki izlenmeyen "Sekine 3.xcodeproj" klasörüne dokunma; DerivedData ~/Documents dışında). Baseline 158 test yeşil. Dokunma: `docs/decisions.md` geçmiş girdileri, ASC/mağaza, push.
+1. **[Codex-ready] B4 Paywall dürüstlüğü** — `Sekine/Features/Premium/PaywallView.swift:14-20` listesinden "Tam ezan sesi (birden fazla müezzin)", "uygulama ikonları", "Dua, zikir ve Esmaül Hüsna" çıkar; yalnız gerçek Premium kalır (temalar, Apple Watch, çoklu konum, vakit başına ses, kaza geçmiş istatistikleri). `SettingsView.swift:~83` "Tam ezan… tek seferlik" metni; `WatchPaywallView.swift:17` (ömürlük VEYA yıllık); "7 gün ücretsiz deneme" yalnız `isEligibleForIntroOffer` true ise (PaywallView:92, :174); README.md + docs/store-submission.md "ezan sesi Premium" iddiaları. Kabul: grep "ezan sesi|müezzin" uygulama kodunda Premium iddiası yok; testler yeşil.
+2. **[Codex-ready] M1 PrivacyInfo.xcprivacy** — Sekine, SekineWidget, SekineWatch, SekineWatchComplications için; UserDefaults CA92.1 (+app group 1C8F.1), diğer required-reason API'leri grep'le; app'te CoarseLocation (not linked, not tracking, App Functionality). project.yml'e ekle. Kabul: `plutil -lint` temiz; derlenmiş .app/.appex içinde dosya var.
+3. **[Codex-ready] Sürüm** — project.yml MARKETING_VERSION 1.10, CURRENT_PROJECT_VERSION 15.
+4. **[Codex-ready, T3 — sonra VISION/Claude diff review ŞART] B2 RamadanInfo akşam kuralı + oruç takibi** — spec B2 aynen (takvimde TAM yarın; Bayram arifesi akşamı nil; Ramazan öncesi akşam "1. günün sahuru"; `fastingDay` buton+toplam+payda; "son orucu tamamlandı" yalnız yarın = 1 Şevval). Dosyalar: `Sekine/Shared/RamadanInfo.swift`, `Sekine/Features/Home/RamadanCard.swift`, testler `SekineTests/RamadanInfoTests*`. Kabul: spec'teki tüm test senaryoları.
+5. **[Codex-ready, T3 — review ŞART] B1 Diyanet planı korunur** — spec B1 aynen (karışık kaynaklı plan YOK; `diyanetDistrictID`; istek yarışı; farklı konumun eski verisiyle bildirim kurma). Dosyalar: `Sekine/Core/PrayerTimes/PrayerTimeStore.swift` (refresh :43, apply :101, needsRefresh :107), `Sekine/Shared/PrayerDay.swift`, `DiyanetProvider.swift`. Kabul: saf `resolve` fonksiyonu + ardışık-yedek testi dahil spec testleri.
+6. **[Codex-ready] B3 Widget/komplikasyon** — 00:00 + imsak + akşam timeline sınırları (saf fonksiyon + test), `HH:mm` formatter'ları plan saat dilimiyle (RamadanCard.swift:83, RamadanWidget.swift:73, RamadanComplication.swift:121), `apply` sonrası `WidgetCenter.shared.reloadAllTimelines()` (iPhone ve Watch kendi kaydında).
+7. **[Codex-ready, review ŞART] B5 İftar Live Activity** — spec B5 (isStale görünümü tüm sunumlarda, async bekleyen sync, içerik farklıysa update, yalnız iftar−now ≤ 8 sa iken başlat, BG yalnız günceller/bitirir). Dosyalar: `Sekine/Core/LiveActivity/IftarLiveActivityManager.swift`, `SekineWidget/IftarLiveActivity.swift`, `Sekine/Shared/IftarActivityAttributes.swift`, `Sekine/App/BackgroundRefresh.swift`.
+8. **[Codex-ready] DEBUG tarihli Ramazan fixture'ı** — spec "Doğrulama altyapısı": `-uiTestRamadanFixture` + `-uiTestNow`, Şaban 29→Ramazan 1–30→1 Şevval, paylaşılan önbelleğe yazar (widget okusun), yalnız `#if DEBUG`.
+9. **[needs user] Gerçek cihazda satın alma + geri yükleme** (yıllık + ömürlük, sandbox) — hiç yapılmadı.
+10. **[needs user] ASC: ömürlük IAP açıklaması** şu an "Büyük destek — çok teşekkürler." (bağış metni) → ör. "Temalar, Apple Watch, çoklu konum — tek seferlik." 1.10 ile incelemeye.
+11. **[needs user] 1.10 TestFlight cihaz testi → arşiv/yükleme → Add for Review** (adımlar `docs/store-submission.md`); hedef ≤ 10 Oca 2027.
+12. **[needs user] Reklam kararı** (25 Oca takvim hatırlatması) — ancak 1.10 yayından sonra.
 
 ## BLOCKERS
-Yok.
+Kod tarafında yok. Kullanıcı gerektirenler: NEXT 9–12.
 
 ## BEST AGENT NOW
-Claude — ürün/veri kararı gerektiren işler sürüyor.
-
----
+Codex CLI: NEXT 1–3, 6, 8 (düşük/orta risk). NEXT 4, 5, 7 de Codex yapabilir ama dini veri/T3 → bitince Claude (VISION ile) diff review ŞART, review'suz merge edilmez. NEXT 9–12 kullanıcı.
 
 ## Referans notları (sık aranan, tekrar araştırmaya gerek yok)
 
