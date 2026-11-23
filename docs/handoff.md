@@ -35,7 +35,7 @@ Ramazan reklamından önce yapılan denetim (statik kod + 158 test yeşil) 5 eng
 
 ## DONE
 - 1.9 (14) yayında (21 Kas). 5 In-App Event onaylı (Regaib 28 Kas yayın, Miraç, Berat, Ramazan'a Hazırlık, Ramazan Başladı). Promo Text Ramazan metni (canlı). 1.9 açıklaması ilk satırı yenilendi. App Privacy: Coarse Location. Age Rating doğrulandı (4+). Çin anakarası dağıtımı kapalı, Vietnam açık.
-- "Ramazan 2027" Custom Product Page App Review'da (Waiting for Review).
+- "Ramazan 2027" Custom Product Page ONAYLANDI (23 Kas): https://apps.apple.com/tr/app/id6796900944?ppid=03fddfa9-f4ed-46b2-bf39-6900fa02fc63
 - Apple Ads hesabı açıldı; reklam ERTELENDİ (CPT önerisi ~1,20 $), kampanya yok — `docs/search-ads-trial.md`.
 - Ramazan hazırlık denetimi + revize 1.10 planı (`docs/1.10-ramadan-readiness-plan.md`).
 - Google Takvim hatırlatmaları: 23 Kas, 28 Kas, 8 Oca, 25 Oca, 11 Mar (PLAN.md "Tarihli mağaza işleri").
