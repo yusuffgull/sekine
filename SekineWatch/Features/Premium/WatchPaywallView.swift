@@ -14,7 +14,7 @@ struct WatchPaywallView: View {
                     .foregroundStyle(.tint)
                 Text("Sekine Watch")
                     .font(.headline)
-                Text("Ömürlük Premium'un bir parçası.")
+                Text("Yıllık veya ömürlük Premium'un bir parçası.")
                     .font(.caption2)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)

@@ -12,11 +12,11 @@ struct PaywallView: View {
     @State private var purchasingProductID: String?
 
     private let features: [(String, String)] = [
-        ("speaker.wave.3.fill", "Tam ezan sesi (birden fazla müezzin)"),
-        ("paintbrush.fill", "Ekstra temalar ve uygulama ikonları"),
-        ("book.fill", "Dua, zikir ve Esmaül Hüsna koleksiyonları"),
+        ("paintbrush.fill", "Ekstra temalar"),
         ("applewatch", "Apple Watch uygulaması"),
-        ("mappin.and.ellipse", "Çoklu konum ve vakit başına özel ses")
+        ("mappin.and.ellipse", "Çoklu konum"),
+        ("bell.badge.fill", "Vakit başına bildirim sesi"),
+        ("chart.bar.fill", "Kaza geçmiş istatistikleri")
     ]
 
     var body: some View {
@@ -89,7 +89,9 @@ struct PaywallView: View {
                         for: yearly,
                         title: "Yıllık — \(yearly.displayPrice)",
                         isPrimary: true,
-                        badge: "Önerilen · 7 gün ücretsiz deneme"
+                        badge: store.yearlyIntroOfferIsEligible
+                            ? "Önerilen · 7 gün ücretsiz deneme"
+                            : "Önerilen"
                     )
                 }
                 if let lifetime = store.premiumProduct {
@@ -171,7 +173,9 @@ struct PaywallView: View {
             // Apple App Review otomatik yenilenen aboneliklerde bu bilgilerin (süre, fiyat,
             // otomatik yenilenme, deneme süresi) açıkça görünmesini şart koşar (Guideline 3.1.2).
             if store.yearlyProduct != nil {
-                Text("Yıllık abonelik 7 gün ücretsiz deneme sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler.")
+                Text(store.yearlyIntroOfferIsEligible
+                     ? "Yıllık abonelik 7 gün ücretsiz deneme sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
+                     : "Yıllık abonelik \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)

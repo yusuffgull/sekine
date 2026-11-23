@@ -3,10 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var store: PrayerTimeStore
-    @EnvironmentObject private var iap: Store
     @EnvironmentObject private var adhan: AdhanPlayer
 
-    @State private var showPaywall = false
     @State private var shareImage: UIImage?
 
     var body: some View {
@@ -45,7 +43,6 @@ struct HomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $showPaywall) { PaywallView() }
         .task(id: store.today?.dayStart) { renderShareImage() }
         .onAppear {
             #if DEBUG
@@ -115,20 +112,16 @@ struct HomeView: View {
         .padding(.top, 8)
     }
 
-    /// Tam ezan çal (premium). Ezan ses dosyası bundle'da yoksa hiç gösterilmez.
+    /// Tam ezan çal. Ezan ses dosyası bundle'da yoksa hiç gösterilmez.
     @ViewBuilder private var adhanButton: some View {
         if AdhanPlayer.isAvailable {
             Button {
-                if iap.isPremium {
-                    if adhan.isPlaying { adhan.stop() } else { adhan.play() }
-                } else {
-                    showPaywall = true
-                }
+                if adhan.isPlaying { adhan.stop() } else { adhan.play() }
             } label: {
                 Label(adhan.isPlaying ? "Ezanı Durdur" : "Ezanı Çal",
                       systemImage: adhan.isPlaying ? "stop.circle.fill" : "play.circle.fill")
                     .font(SekineFont.row(settings.fontScale))
-                    .foregroundStyle(iap.isPremium ? Palette.accent : Palette.gold)
+                    .foregroundStyle(Palette.accent)
             }
             .padding(.top, 4)
         }

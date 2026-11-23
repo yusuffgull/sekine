@@ -92,6 +92,7 @@ final class Store: ObservableObject, PremiumProviding {
 
     @Published private(set) var premiumProduct: Product?
     @Published private(set) var yearlyProduct: Product?
+    @Published private(set) var yearlyIntroOfferIsEligible = false
     @Published private(set) var tipProducts: [Product] = []
     @Published private(set) var entitlementState: EntitlementState
     /// Cold-launch anında App Group önbelleğinde HERHANGİ bir değer (true ya da false)
@@ -214,6 +215,12 @@ final class Store: ObservableObject, PremiumProviding {
             )
             premiumProduct = products.first { $0.id == Self.lifetimeID }
             yearlyProduct = products.first { $0.id == Self.yearlyID }
+            if let subscription = yearlyProduct?.subscription,
+               subscription.introductoryOffer != nil {
+                yearlyIntroOfferIsEligible = await subscription.isEligibleForIntroOffer
+            } else {
+                yearlyIntroOfferIsEligible = false
+            }
             // Bağış ürünlerini fiyata göre sırala.
             tipProducts = products
                 .filter { Self.tipIDs.contains($0.id) }

@@ -80,7 +80,7 @@ struct SettingsView: View {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Sekine Premium").foregroundStyle(Palette.textPrimary)
-                            Text("Tam ezan, temalar ve daha fazlası — tek seferlik.")
+                            Text("Temalar, Watch ve çoklu konum — yıllık veya ömürlük.")
                                 .font(.footnote).foregroundStyle(Palette.textSecondary)
                         }
                     } icon: {
