@@ -7,6 +7,8 @@
 görüntüleme, 44 ilk indirme + 31 yeniden indirme, 7 $ gelir, 2 IAP. İndirme başına gelir ≈ 0,09 $ (çok küçük
 örnek). Reklam büyük olasılıkla kendini ödemez; amaç CPI ve sayfa dönüşümünü ölçmek.
 
+> **Ramazan CPP ONAYLANDI (23 Kas 2026):** "Ramazan 2027" — https://apps.apple.com/tr/app/id6796900944?ppid=03fddfa9-f4ed-46b2-bf39-6900fa02fc63 (reklam varyasyonu / doğrudan bağlantı için).
+
 ## Kampanya tipi: Advanced (Basic değil)
 Basic anahtar kelime seçtirmez, Custom Product Page bağlatmaz ve anahtar kelime raporu vermez; 10 $'lık bir
 ölçümde hangi aramanın indirme getirdiğini görmek asıl çıktı. Advanced'in minimum harcaması yok; toplam bütçe

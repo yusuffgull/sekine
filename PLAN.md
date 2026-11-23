@@ -68,7 +68,7 @@ yükseltildi. İçeriği:
 ## Tarihli mağaza işleri (unutulmasın — 21 Kas 2026)
 > Her madde kendi tarihinde yapılır; yapınca işaretle ve `docs/handoff.md`'ye not düş.
 > Google Takvim'de hatırlatmalar var (21 Kas 2026 eklendi, 10:00, bildirimli): 23 Kas CPP sonucu · 28 Kas Regaib · 8 Oca 1.10 ekran sırası kararı · 25 Oca Apple Ads değerlendirme · 11 Mar Ramazan metinlerini geri al (1 gün önce de uyarır). Tarih değişirse takvimi de güncelle.
-- [ ] **~23 Kas 2026** — "Ramazan 2027" CPP inceleme sonucu (e-posta, ≤48 saat). Reddedilirse sebebe göre düzelt; onaylanırsa CPP URL'sini (ASC → Custom Product Pages → Copy Link) `docs/search-ads-trial.md`'ye yaz.
+- [x] **~23 Kas 2026** — ONAYLANDI (23 Kas), URL `docs/search-ads-trial.md`'de. "Ramazan 2027" CPP inceleme sonucu (e-posta, ≤48 saat). Reddedilirse sebebe göre düzelt; onaylanırsa CPP URL'sini (ASC → Custom Product Pages → Copy Link) `docs/search-ads-trial.md`'ye yaz.
 - [ ] **28 Kas 2026** — Regaib Kandili etkinliği ürün sayfasında görünüyor mu kontrol et (ilk In-App Event).
 - [ ] **≤ 15 Oca 2027 (1.10 ile)** — Varsayılan ürün sayfası ekran sırası Ramazan dönemi için: 1-home, **6-ramadan**, 3-qibla, 4-monthly, 5-settings, 7-kaza (gerekçe: `docs/search-ads-trial.md` → Ürün sayfası cilası). Ekran sırası sürüm gerektirir; 1.10 yoksa CPP yeterli, bu madde atlanır.
 - [ ] **Ocak sonu 2027** — (opsiyonel) Apple Ads yeniden değerlendirme: yalnız Sekine, 30–50 $, Basic (bkz. `docs/search-ads-trial.md` ERTELENDİ notu). Kullanıcı kararı.
