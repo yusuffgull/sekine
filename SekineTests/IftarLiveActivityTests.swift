@@ -19,26 +19,59 @@ final class IftarLiveActivityTests: XCTestCase {
             timeZoneIdentifier: cal.timeZone.identifier, source: "t", fetchedAt: Date(), days: [day])
     }
 
-    func testStartsDuringFastWhenNoActivity() {
-        let a = IftarLiveActivityManager.action(schedule: schedule(hicriMonth: 9), now: date(12, 0), hasActive: false)
-        XCTAssertEqual(a, .start(dayNumber: 2, iftar: date(18, 25)))
+    private typealias M = IftarLiveActivityManager
+    private func act(_ s: PrayerSchedule?, _ now: Date, active: M.Content? = nil,
+                     canStart: Bool = true, enabled: Bool = true, place: String = "T") -> M.Action {
+        M.action(schedule: s, placeName: place, now: now, active: active, canStart: canStart, enabled: enabled)
     }
-    func testDoesNothingWhenAlreadyActive() {
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: schedule(hicriMonth: 9), now: date(12, 0), hasActive: true), .none)
+    private var content: M.Content { M.Content(dayNumber: 2, placeName: "T", iftar: date(18, 25)) }
+
+    func testStartsWithinEightHoursOfIftar() {
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0)), .start(content))
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(10, 25)), .start(content)) // tam 8 saat
+    }
+    func testDoesNotStartMoreThanEightHoursBeforeIftar() {
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(10, 24)), .none)
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(6, 0)), .none)
+    }
+    func testBackgroundNeverStarts() {
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), canStart: false), .none)
+    }
+    func testNoChangeWhenActiveContentSame() {
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: content), .none)
+    }
+    func testUpdatesWhenActiveContentDiffers() {
+        var old = content; old.iftar = date(18, 10)
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: old), .update(content))
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: content, place: "Y"),
+                       .update(M.Content(dayNumber: 2, placeName: "Y", iftar: date(18, 25))))
+        // Arka plan da günceller.
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: old, canStart: false), .update(content))
     }
     func testEndsAfterIftar() {
-        // İftar sonrası faz sahur → aktif varsa bitir.
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: schedule(hicriMonth: 9), now: date(20, 0), hasActive: true), .endAll)
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(20, 0), active: content), .endAll)
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(18, 25), active: content), .endAll)
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(20, 0)), .none)
     }
     func testNeverStartsOutsideRamadanOrWithoutHicriData() {
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: schedule(hicriMonth: 8), now: date(12, 0), hasActive: false), .none)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: schedule(hicriMonth: nil), now: date(12, 0), hasActive: false), .none)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: nil, now: date(12, 0), hasActive: true), .endAll)
+        XCTAssertEqual(act(schedule(hicriMonth: 8), date(12, 0)), .none)
+        XCTAssertEqual(act(schedule(hicriMonth: nil), date(12, 0)), .none)
+        // Önbellek yokken açık aktivite de bitirilir.
+        XCTAssertEqual(act(nil, date(12, 0), active: content), .endAll)
+        XCTAssertEqual(act(nil, date(12, 0)), .none)
     }
     func testDisabledPreferenceEndsOrNeverStarts() {
         let s = schedule(hicriMonth: 9)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: s, now: date(12, 0), hasActive: false, enabled: false), .none)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: s, now: date(12, 0), hasActive: true, enabled: false), .endAll)
+        XCTAssertEqual(act(s, date(12, 0), enabled: false), .none)
+        XCTAssertEqual(act(s, date(12, 0), active: content, enabled: false), .endAll)
+    }
+    func testStaleTextSelection() {
+        XCTAssertFalse(M.showsCountdown(isStale: true))
+        XCTAssertTrue(M.showsCountdown(isStale: false))
+        XCTAssertEqual(IftarActivityText.title(isStale: true), "İftar vakti")
+        XCTAssertEqual(IftarActivityText.subtitle(isStale: true, dayNumber: 2, placeName: "T"), "Hayırlı iftarlar")
+        XCTAssertEqual(IftarActivityText.title(isStale: false), "İftara kalan")
+        XCTAssertEqual(IftarActivityText.subtitle(isStale: false, dayNumber: 2, placeName: "T"), "Ramazan 2. gün · T")
     }
     func testLockScreenViewRenders() throws {
         let view = IftarLockScreenView(dayNumber: 12, placeName: "İstanbul",

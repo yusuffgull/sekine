@@ -77,9 +77,11 @@ struct SekineApp: App {
             schedule = schedule?.forcingRamadanForUITest()
         }
         #endif
-        IftarLiveActivityManager.sync(
-            schedule: schedule, placeName: settings.location?.name ?? schedule?.placeName ?? "",
-            enabled: settings.iftarLiveActivity)
+        // Başlatma yalnızca ön planda; arka planda yalnız güncelle/bitir.
+        let canStart = scenePhase == .active
+        let placeName = settings.location?.name ?? schedule?.placeName ?? ""
+        let enabled = settings.iftarLiveActivity
+        Task { await IftarLiveActivityManager.syncAsync(schedule: schedule, placeName: placeName, enabled: enabled, canStart: canStart) }
     }
 
     /// App açılışında/öne gelince: izin durumunu tazele, veri varsa kapsamı
