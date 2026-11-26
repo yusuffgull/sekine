@@ -157,7 +157,15 @@ actor RollingScheduler {
         let continuation: CheckedContinuation<RescheduleResult, Never>
     }
 
-    private var queue: [WorkItem] = []
+    /// Kuyruktaki iş: ya bir reschedule ya da "tüm uygulama bildirimlerini sil" işi. İkisi
+    /// AYNI FIFO'dan geçer; bu yüzden silme, kendisinden sonra kuyruğa giren reschedule'ı
+    /// asla silemez ve silmenin `await` aralıklarında başka iş başlamaz (drain tek task).
+    private enum Job {
+        case reschedule(WorkItem)
+        case clear(CheckedContinuation<Int, Never>)
+    }
+
+    private var queue: [Job] = []
     private var drainTask: Task<Void, Never>?
 
     /// BGTask `expirationHandler`'ının bildirdiği "artık zamanımız kalmadı" sinyali —
@@ -226,8 +234,8 @@ actor RollingScheduler {
 
         // İş hâlâ kuyrukta bekliyorsa (henüz başlamadıysa) sonsuza kadar beklemesin:
         // kuyruktan hemen çıkar, boş/deferred bir sonuçla tamamla (P1 fix #1).
-        if let idx = queue.firstIndex(where: { $0.token == token }) {
-            let item = queue.remove(at: idx)
+        if let idx = queue.firstIndex(where: { if case .reschedule(let w) = $0 { return w.token == token } else { return false } }),
+           case .reschedule(let item) = queue.remove(at: idx) {
             // `requested == added + deferred + failed` değişmezi (bkz. bilinen risk P2)
             // bu yolda da korunur: hiç başlamamış tek bir iş birimi = 1 istenen, 1 ertelenen.
             item.continuation.resume(returning: RescheduleResult(
@@ -249,8 +257,10 @@ actor RollingScheduler {
     /// çalışırsa "hemen tamamla" hızlı yolu yerine `expiredTokens` işaretlenir, ama B kendi
     /// sırasına gelmeden (A bitmeden) hiç başlamadığından test sonsuza kadar `await resultB`'de
     /// asılı kalırdı).
+    var queuedJobCountForTesting: Int { queue.count }
+
     func isTokenQueuedForTesting(_ token: RescheduleToken) -> Bool {
-        queue.contains { $0.token == token }
+        queue.contains { if case .reschedule(let w) = $0 { return w.token == token } else { return false } }
     }
 
     /// İstek kuyruğa eklenir; tek bir `drainTask` kuyruğu sırayla tüketir. Her çağıran
@@ -263,7 +273,7 @@ actor RollingScheduler {
         from schedule: PrayerSchedule, config: SchedulerConfig, token: RescheduleToken = RescheduleToken()
     ) async -> RescheduleResult {
         await withCheckedContinuation { (cont: CheckedContinuation<RescheduleResult, Never>) in
-            queue.append(WorkItem(schedule: schedule, config: config, token: token, continuation: cont))
+            queue.append(.reschedule(WorkItem(schedule: schedule, config: config, token: token, continuation: cont)))
             startDrainingIfNeeded()
         }
     }
@@ -271,11 +281,18 @@ actor RollingScheduler {
     /// Seçili konuma ait geçerli plan yokken (şehir değişti, yeni plan henüz inmedi) eski
     /// şehrin bekleyen vakit/Ramazan/hatırlatma bildirimlerini kaldırır — yanlış vakitle
     /// çalmaya devam etmesinler. YALNIZCA bu scheduler'ın kendi identifier'ları (v2 öneki,
-    /// v1/legacy kalıpları) silinir; yabancı kayıtlara dokunulmaz. Sürmekte olan
-    /// reschedule kuyruğu bitene kadar beklenir (araya girip yarım iş bırakmasın).
+    /// v1/legacy kalıpları) silinir; yabancı kayıtlara dokunulmaz. Silme, reschedule'larla
+    /// AYNI FIFO kuyruğunda bir iş olarak çalışır: kendisinden sonra kuyruğa giren
+    /// reschedule her zaman silmeden SONRA çalışır (doğru planı asla silmez).
     @discardableResult
     func removeAllAppNotifications() async -> Int {
-        while let running = drainTask { await running.value }
+        await withCheckedContinuation { (cont: CheckedContinuation<Int, Never>) in
+            queue.append(.clear(cont))
+            startDrainingIfNeeded()
+        }
+    }
+
+    private func performClear() async -> Int {
         let pending = await center.pendingNotificationRequests()
         let ours = pending.map(\.identifier).filter { id in
             id.hasPrefix(Self.v1Prefix) || Self.knownLegacyIdentifiers.contains(id) ||
@@ -292,9 +309,13 @@ actor RollingScheduler {
 
     private func drain() async {
         while !queue.isEmpty {
-            let item = queue.removeFirst()
-            let result = await performReschedule(from: item.schedule, config: item.config, token: item.token)
-            item.continuation.resume(returning: result)
+            switch queue.removeFirst() {
+            case .reschedule(let item):
+                let result = await performReschedule(from: item.schedule, config: item.config, token: item.token)
+                item.continuation.resume(returning: result)
+            case .clear(let cont):
+                cont.resume(returning: await performClear())
+            }
         }
         drainTask = nil
     }

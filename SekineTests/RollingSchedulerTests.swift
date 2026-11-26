@@ -480,6 +480,57 @@ final class RollingSchedulerTests: XCTestCase {
         XCTAssertTrue(aResult.isFullSuccess, "A, B'nin expire edilmesinden etkilenmeden normal tamamlanmalı")
     }
 
+    // MARK: - VISION tur 5 P1: clear, reschedule ile aynı FIFO'da
+
+    private func waitUntil(_ cond: () async -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(5)
+        while await !cond() {
+            if Date() >= deadline { return false }
+            try? await Task.sleep(nanoseconds: 1_000_000)
+        }
+        return true
+    }
+
+    /// (1) A çalışırken clear + B kuyruğa girer → B'nin istekleri silinmez.
+    func testClearQueuedBehindRunningRescheduleNeverDeletesLaterReschedule() async {
+        let mock = GatedNotificationCenter()
+        let scheduler = RollingScheduler(center: mock)
+        let tokenB = RollingScheduler.RescheduleToken()
+
+        async let resultA = scheduler.reschedule(from: makeSchedule(daysFromNow: [1]), config: makeConfig())
+        await mock.gate.waitForArrival()
+        async let cleared = scheduler.removeAllAppNotifications()
+        let clearQueued = await waitUntil { await scheduler.queuedJobCountForTesting == 1 }
+        async let resultB = scheduler.reschedule(
+            from: makeSchedule(daysFromNow: [2]), config: makeConfig(), token: tokenB)
+        let bQueued = await waitUntil { await scheduler.isTokenQueuedForTesting(tokenB) }
+        XCTAssertTrue(clearQueued && bQueued)
+        await mock.gate.open()
+        _ = await (resultA, cleared)
+        let b = await resultB
+        XCTAssertGreaterThan(b.added, 0)
+        XCTAssertEqual(mock.pending.count, b.added, "B'nin istekleri clear tarafından silinmemeli")
+    }
+
+    /// (2) clear'ın pending listesi beklenirken B kuyruğa girer → B çalışmadan clear biter.
+    func testRescheduleQueuedWhileClearAwaitsPendingListIsPreserved() async {
+        let mock = GatedNotificationCenter()
+        let scheduler = RollingScheduler(center: mock)
+        let tokenB = RollingScheduler.RescheduleToken()
+
+        async let cleared = scheduler.removeAllAppNotifications()
+        await mock.gate.waitForArrival()
+        async let resultB = scheduler.reschedule(
+            from: makeSchedule(daysFromNow: [2]), config: makeConfig(), token: tokenB)
+        let bQueued = await waitUntil { await scheduler.isTokenQueuedForTesting(tokenB) }
+        XCTAssertTrue(bQueued)
+        await mock.gate.open()
+        _ = await cleared
+        let b = await resultB
+        XCTAssertGreaterThan(b.added, 0)
+        XCTAssertEqual(mock.pending.count, b.added)
+    }
+
     // MARK: - VISION P1 turu: markExpired token temizliğiyle yarışsız (gerçek concurrency)
 
     /// P1 fix #2: `markExpired` artık actor-izoleli, senkron bir metot — içeride fire-and-
