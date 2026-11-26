@@ -13,7 +13,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     header
-                    if store.today != nil {
+                    if store.today != nil || fixtureActive {
                         if let schedule = ramadanSchedule {
                             RamadanCard(schedule: schedule)
                         }
@@ -83,6 +83,9 @@ struct HomeView: View {
     /// Ramazan kartı için plan. DEBUG'da `-uiTestRamadan` ile tüm günler Ramazan'mış gibi
     /// işaretlenir (ekran doğrulaması için; gerçek veride hicri ay 9 gerekir).
     private var ramadanSchedule: PrayerSchedule? {
+        #if DEBUG
+        if let fixture = RamadanFixture.schedule { return fixture }
+        #endif
         guard let schedule = store.schedule else { return nil }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTestRamadan") {
@@ -90,6 +93,16 @@ struct HomeView: View {
         }
         #endif
         return schedule
+    }
+
+    /// DEBUG `-uiTestRamadanFixture`: plan 2027'de olduğundan `store.today` (gerçek tarih) nil
+    /// kalır; Ramazan kartı yine de çizilsin.
+    private var fixtureActive: Bool {
+        #if DEBUG
+        return RamadanFixture.isActive
+        #else
+        return false
+        #endif
     }
 
     private var header: some View {

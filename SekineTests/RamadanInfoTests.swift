@@ -66,7 +66,8 @@ final class RamadanInfoTests: XCTestCase {
         let info = try XCTUnwrap(RamadanInfo.current(schedule: schedule, now: date(9, 21, 0)))
         XCTAssertEqual(info.phase, .untilSahurEnd)
         XCTAssertEqual(info.target, date(10, 5, 30))
-        XCTAssertEqual(info.dayNumber, 2, "Gün numarası bugünün Diyanet hicri gününden gelir")
+        XCTAssertEqual(info.dayNumber, 3, "Akşam fazında numara YARININ oruç günüdür")
+        XCTAssertTrue(info.isEveningOfPreviousDay)
     }
 
     func testAfterIftarWithoutTomorrowReturnsNilInsteadOfWrongTarget() {

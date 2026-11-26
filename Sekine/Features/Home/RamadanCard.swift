@@ -12,18 +12,25 @@ struct RamadanCard: View {
     var body: some View {
         // Saniyelik zaman çizelgesi: iftar anı geçince faz kendiliğinden "sahur"a döner.
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let now = context.date
+            let now = RamadanInfo.displayNow(context.date)
+            let fastingDay = RamadanInfo.fastingDay(schedule: schedule, now: now)
             if let info = RamadanInfo.current(schedule: schedule, now: now) {
-                activeCard(info, now: now)
+                activeCard(info, fastingDay: fastingDay, now: now)
+            } else if fastingDay != nil || RamadanInfo.isLastFastCompleted(schedule: schedule, now: now) {
+                // Sayaç yok (ör. 1 Şevval akşamı) ama oruç satırı/son-oruç metni var.
+                fastingOnlyCard(fastingDay: fastingDay, now: now)
             } else if let days = RamadanInfo.daysUntilStart(schedule: schedule, now: now) {
                 countdownBanner(days: days)
             }
         }
     }
 
-    private func activeCard(_ info: RamadanInfo, now: Date) -> some View {
+    private func activeCard(_ info: RamadanInfo, fastingDay: Int?, now: Date) -> some View {
         VStack(spacing: 8) {
-            Text("RAMAZAN · \(info.dayNumber). GÜN")
+            // Akşam fazında dayNumber YARINKİ oruç günüdür → başlık bunu açıkça söyler.
+            Text(info.isEveningOfPreviousDay
+                 ? "RAMAZAN · \(info.dayNumber). GÜNÜN SAHURU"
+                 : "RAMAZAN · \(info.dayNumber). GÜN")
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .tracking(2)
                 .foregroundStyle(Palette.gold)
@@ -34,11 +41,11 @@ struct RamadanCard: View {
                 .font(SekineFont.countdown(settings.fontScale))
                 .foregroundStyle(Palette.textPrimary)
                 .contentTransition(.numericText())
-            Label(Self.timeFormatter.string(from: info.target),
+            Label(RamadanInfo.timeString(info.target, in: schedule.timeZone),
                   systemImage: info.phase == .untilIftar ? "sunset.fill" : "moon.stars.fill")
                 .font(SekineFont.row(settings.fontScale))
                 .foregroundStyle(Palette.accent)
-            fastingRow(info, now: now)
+            if let fastingDay { fastingRow(fastingDay: fastingDay, now: now) }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
@@ -47,12 +54,30 @@ struct RamadanCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "Bugün oruç tuttum" işareti + bu Ramazan'daki toplam. Gün, konumun saat diliminde.
-    private func fastingRow(_ info: RamadanInfo, now: Date) -> some View {
+    private func fastingOnlyCard(fastingDay: Int?, now: Date) -> some View {
+        VStack(spacing: 8) {
+            if RamadanInfo.isLastFastCompleted(schedule: schedule, now: now) {
+                Text("Ramazan'ın son orucu tamamlandı.")
+                    .font(SekineFont.row(settings.fontScale))
+                    .foregroundStyle(Palette.gold)
+            }
+            if let fastingDay { fastingRow(fastingDay: fastingDay, now: now) }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 16)
+        .sekineCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Bugün oruç tuttum" işareti + bu Ramazan'daki toplam. Gün, konumun saat diliminde;
+    /// buton/toplam/payda hepsi `RamadanInfo.fastingDay` ve BUGÜNÜN anahtarıyla (akşam
+    /// fazındaki yarın numarasıyla değil).
+    private func fastingRow(fastingDay: Int, now: Date) -> some View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = schedule.timeZone
         let fasted = fasting.isFasted(now, calendar: cal)
-        let total = fasting.fastedCount(today: now, dayNumber: info.dayNumber, calendar: cal)
+        let total = fasting.fastedCount(today: now, dayNumber: fastingDay, calendar: cal)
         return VStack(spacing: 4) {
             Button {
                 fasting.toggle(now, calendar: cal)
@@ -64,7 +89,7 @@ struct RamadanCard: View {
             }
             .buttonStyle(.bordered)
             .tint(Palette.gold)
-            Text("Bu Ramazan: \(total) / \(info.dayNumber) gün")
+            Text("Bu Ramazan: \(total) / \(fastingDay) gün")
                 .font(.footnote)
                 .foregroundStyle(Palette.textSecondary)
         }
@@ -79,11 +104,4 @@ struct RamadanCard: View {
             .padding(.vertical, 12)
             .sekineCard()
     }
-
-    private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "HH:mm"
-        return f
-    }()
 }
