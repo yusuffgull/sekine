@@ -9,6 +9,8 @@ struct SekineEntry: TimelineEntry {
     let nextPrayer: Prayer?
     let nextDate: Date?
     let todayTimes: [PrayerTime]
+    /// Planın saat dilimi (saat metinleri cihazın değil, konumun saatiyle gösterilir).
+    var timeZone: TimeZone = .current
 }
 
 struct SekineProvider: TimelineProvider {
@@ -46,7 +48,8 @@ struct SekineProvider: TimelineProvider {
         let next = schedule.nextTime(after: date)
         let today = schedule.day(containing: date)?.times ?? []
         return SekineEntry(date: date, placeName: schedule.placeName,
-                           nextPrayer: next?.prayer, nextDate: next?.date, todayTimes: today)
+                           nextPrayer: next?.prayer, nextDate: next?.date, todayTimes: today,
+                           timeZone: schedule.timeZone)
     }
 }
 
@@ -87,7 +90,7 @@ struct SekineWidgetEntryView: View {
         // Saat yanında tek satır: "İkindi 17:03"
         Label {
             if let name = entry.nextPrayer?.displayName, let d = entry.nextDate {
-                Text("\(name) \(Self.hm(d))")
+                Text("\(name) \(hm(d))")
             } else {
                 Text("Namaz vakti")
             }
@@ -103,7 +106,7 @@ struct SekineWidgetEntryView: View {
                 Image(systemName: entry.nextPrayer?.systemImage ?? "moon.stars.fill")
                     .font(.system(size: 13))
                 if let d = entry.nextDate {
-                    Text(Self.hm(d)).font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    Text(hm(d)).font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
             }
         }
@@ -117,7 +120,7 @@ struct SekineWidgetEntryView: View {
                     .font(.headline)
                     .widgetAccentable()
                 HStack(spacing: 6) {
-                    Text(Self.hm(d)).font(.subheadline.bold().monospacedDigit())
+                    Text(hm(d)).font(.subheadline.bold().monospacedDigit())
                     Text(d, style: .timer)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -130,11 +133,8 @@ struct SekineWidgetEntryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private static func hm(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "HH:mm"
-        return f.string(from: date)
+    private func hm(_ date: Date) -> String {
+        WidgetTimeSupport.hm(date, in: entry.timeZone)
     }
 
     private var small: some View {
@@ -145,7 +145,7 @@ struct SekineWidgetEntryView: View {
                     .foregroundStyle(accentColor)
             }
             if let d = entry.nextDate {
-                Text(d, style: .time).font(.title2.bold())
+                Text(hm(d)).font(.title2.bold())
                 Text(d, style: .timer).font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("Vakit yok").font(.caption).foregroundStyle(.secondary)
@@ -164,7 +164,7 @@ struct SekineWidgetEntryView: View {
                 Text("SONRAKİ").font(.caption2.bold()).foregroundStyle(.secondary)
                 if let name = entry.nextPrayer?.displayName, let d = entry.nextDate {
                     Text(name).font(.headline).foregroundStyle(accentColor)
-                    Text(d, style: .time).font(.title.bold())
+                    Text(hm(d)).font(.title.bold())
                     Text(d, style: .timer).font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text("Vakit yok").foregroundStyle(.secondary)
@@ -177,7 +177,7 @@ struct SekineWidgetEntryView: View {
                     HStack {
                         Text(t.prayer.displayName).font(.caption2)
                         Spacer()
-                        Text(t.date, style: .time).font(.caption2.monospacedDigit().bold())
+                        Text(hm(t.date)).font(.caption2.monospacedDigit().bold())
                     }
                 }
             }
