@@ -61,6 +61,8 @@ struct SekineApp: App {
         .onChange(of: iap.isPremium) { _, _ in Task { await bootstrap() } }
         // İlk açılışta plan bootstrap'tan SONRA yüklenebilir: plan gelince de senkronla.
         .onChange(of: store.schedule?.fetchedAt) { _, _ in syncLiveActivity() }
+        // Konum değişince plan seçili konuma ait olmaktan çıkar: Live Activity hemen bitsin/yenilensin.
+        .onChange(of: settings.location) { _, _ in syncLiveActivity() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 // Abonelik sessizce bitebilir (StoreKit event göndermez): entitlement taraması

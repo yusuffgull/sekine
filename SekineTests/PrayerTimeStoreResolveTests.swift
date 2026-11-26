@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import Sekine
 
 /// B1: Diyanet planı korunur; karışık kaynaklı plan oluşmaz.
@@ -121,6 +122,31 @@ private final class CountingCenter: NotificationScheduling, @unchecked Sendable 
     }
 }
 
+/// Bekleyen istekleri tutan ve kaldırmaları kaydeden sahte merkez (F1 testleri).
+private final class PendingCenter: NotificationScheduling, @unchecked Sendable {
+    private let lock = NSLock()
+    private var pending: [String: UNNotificationRequest] = [:]
+    var ids: Set<String> { lock.lock(); defer { lock.unlock() }; return Set(pending.keys) }
+    func seed(_ ids: [String]) {
+        lock.lock(); defer { lock.unlock() }
+        for id in ids {
+            let content = UNMutableNotificationContent()
+            content.body = "x"
+            pending[id] = UNNotificationRequest(identifier: id, content: content, trigger: nil)
+        }
+    }
+    func pendingNotificationRequests() async -> [UNNotificationRequest] {
+        lock.lock(); defer { lock.unlock() }; return Array(pending.values)
+    }
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
+        lock.lock(); defer { lock.unlock() }
+        for id in identifiers { pending.removeValue(forKey: id) }
+    }
+    func add(_ request: UNNotificationRequest) async throws {
+        lock.lock(); pending[request.identifier] = request; lock.unlock()
+    }
+}
+
 @MainActor
 final class PrayerTimeStoreRefreshTests: XCTestCase {
 
@@ -216,5 +242,63 @@ final class PrayerTimeStoreRefreshTests: XCTestCase {
         XCTAssertNil(PrayerTimeStore.schedule(p, matching: b))
         XCTAssertNil(PrayerTimeStore.schedule(p, matching: nil))
         XCTAssertNil(PrayerTimeStore.schedule(nil, matching: a))
+    }
+
+    /// F1: plan seçili konuma ait değilse eski şehrin bekleyen bildirimleri silinir
+    /// (yalnız uygulamanın kendi identifier'ları), kullanıcıya mesaj gösterilir.
+    func testRescheduleWithMismatchedPlanRemovesOwnPendingAndShowsMessage() async {
+        let a = SavedLocation(name: "A", latitude: 40, longitude: 30)
+        let b = SavedLocation(name: "B", latitude: 41, longitude: 30)
+        let ok = StubProvider(sourceIdentifier: "aladhan-13") { [self] loc in
+            plan(place: loc.name, lat: loc.latitude!)
+        }
+        let center = PendingCenter()
+        let store = PrayerTimeStore(providers: [ok], scheduler: RollingScheduler(center: center))
+        let settings = AppSettings()
+        settings.location = a
+        await store.refresh(location: a, settings: settings)
+        center.seed(["fajr-main-123", "friday-weekly", "yabanci.baska.ozellik"])
+        XCTAssertTrue(center.ids.contains { $0.hasPrefix(RollingScheduler.v2Prefix) })
+
+        settings.location = b   // plan hâlâ A'ya ait
+        await store.rescheduleNotifications(settings: settings)
+        XCTAssertEqual(center.ids, ["yabanci.baska.ozellik"], "Yalnız yabancı kayıt kalmalı")
+        XCTAssertEqual(store.errorMessage,
+            "Seçili konum için vakitler henüz alınamadı; bildirimler bağlantı gelince kurulacak.")
+    }
+
+    /// F1: tüm sağlayıcılar başarısız + önbellek başka şehre ait → eski bildirimler silinir.
+    func testFailedRefreshWithOtherCityCacheRemovesPendingNotifications() async {
+        let a = SavedLocation(name: "A", latitude: 40, longitude: 30)
+        let b = SavedLocation(name: "B", latitude: 41, longitude: 30)
+        let ok = StubProvider(sourceIdentifier: "aladhan-13") { [self] loc in
+            plan(place: loc.name, lat: loc.latitude!)
+        }
+        let center = PendingCenter()
+        let seeded = PrayerTimeStore(providers: [ok], scheduler: RollingScheduler(center: center))
+        let settings = AppSettings()
+        settings.location = a
+        await seeded.refresh(location: a, settings: settings)
+        XCTAssertFalse(center.ids.isEmpty)
+
+        let failing = StubProvider(sourceIdentifier: "aladhan-13") { _ in throw PrayerProviderError.emptyResult }
+        let store = PrayerTimeStore(providers: [failing], scheduler: RollingScheduler(center: center))
+        settings.location = b
+        await store.refresh(location: b, settings: settings)
+        XCTAssertTrue(center.ids.isEmpty, "A şehrinin bildirimleri B seçiliyken kalmamalı")
+    }
+
+    /// F4: koordinatsız + ilçe ID'siz eski konum → açık "yeniden seç" mesajı.
+    func testUnprocessableLegacyLocationShowsReselectMessage() async {
+        let legacy = SavedLocation(name: "Eski", latitude: nil, longitude: nil)
+        let failing = StubProvider(sourceIdentifier: "aladhan-13") { _ in throw PrayerProviderError.emptyResult }
+        let store = PrayerTimeStore(providers: [failing], scheduler: RollingScheduler(center: PendingCenter()))
+        let settings = AppSettings()
+        settings.location = legacy
+        await store.refresh(location: legacy, settings: settings)
+        XCTAssertEqual(store.errorMessage, "Konumunuz güncellenmeli: Ayarlar'dan şehrinizi yeniden seçin.")
+        XCTAssertTrue(PrayerTimeStore.isProcessable(SavedLocation(name: "X", latitude: 1, longitude: 2)))
+        XCTAssertTrue(PrayerTimeStore.isProcessable(SavedLocation(name: "X", latitude: nil, longitude: nil, diyanetDistrictID: "9541")))
+        XCTAssertFalse(PrayerTimeStore.isProcessable(legacy))
     }
 }

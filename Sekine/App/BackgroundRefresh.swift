@@ -125,6 +125,8 @@ enum BackgroundRefresh {
         // inmedi) eski şehrin vakitleriyle bildirim KURMA — sessizce yanlış vakit olmaz.
         guard let schedule = scheduleMatchingSelectedLocation(
             PrayerCache.load(), locationData: defaults.data(forKey: "settings.location")) else {
+            // Eski şehrin bekleyen bildirimleri de silinir (yanlış vakitle çalmasınlar).
+            await scheduler.removeAllAppNotifications()
             return RescheduleResult(requested: 0, added: 0, removed: 0, failed: 0, deferred: 0)
         }
 

@@ -79,6 +79,11 @@ final class PrayerTimeStore: ObservableObject {
         return schedule.placeName == location.name
     }
 
+    /// Hiçbir sağlayıcı koordinatsız + Diyanet ilçe ID'siz (eski kayıtlı) konumu yenileyemez.
+    nonisolated static func isProcessable(_ location: SavedLocation) -> Bool {
+        location.diyanetDistrictID != nil || location.coordinate != nil
+    }
+
     func refresh(location: SavedLocation, settings: AppSettings) async {
         latestRequestID += 1
         let requestID = latestRequestID
@@ -117,10 +122,16 @@ final class PrayerTimeStore: ObservableObject {
             }
         }
         if isStale() { return }
-        errorMessage = (lastError as? PrayerProviderError)?.errorDescription
-            ?? "Vakitler yüklenemedi. İnternet bağlantınızı kontrol edin."
-        // Önbellek başka bir konuma aitse o eski şehrin vakitleriyle bildirim KURMA.
-        if let schedule, !Self.isSameLocation(schedule, location) { return }
+        errorMessage = Self.isProcessable(location)
+            ? ((lastError as? PrayerProviderError)?.errorDescription
+                ?? "Vakitler yüklenemedi. İnternet bağlantınızı kontrol edin.")
+            : "Konumunuz güncellenmeli: Ayarlar'dan şehrinizi yeniden seçin."
+        // Önbellek başka bir konuma aitse o eski şehrin vakitleriyle bildirim KURMA;
+        // üstelik eski şehrin bekleyen bildirimleri de silinir (yanlış vakitle çalmasınlar).
+        if let schedule, !Self.isSameLocation(schedule, location) {
+            await scheduler.removeAllAppNotifications()
+            return
+        }
         await rescheduleNotifications(settings: settings)
     }
 
@@ -133,7 +144,15 @@ final class PrayerTimeStore: ObservableObject {
     func rescheduleNotifications(settings: AppSettings) async {
         // TEK ortak giriş (ayarlar, watch arka plan, refresh hepsi buradan geçer): plan seçili
         // konuma ait değilse eski şehrin vakitleriyle bildirim KURMA — sessizce yanlış vakit olmaz.
-        guard var schedule = Self.schedule(schedule, matching: settings.location) else { return }
+        guard var schedule = Self.schedule(schedule, matching: settings.location) else {
+            // Eski şehrin bekleyen bildirimleri çalmaya devam etmesin (kullanıcı bildirimleri
+            // kapatmış olsa bile): uygulamanın kendi tüm bildirimleri kaldırılır.
+            await scheduler.removeAllAppNotifications()
+            if settings.location != nil {
+                errorMessage = "Seçili konum için vakitler henüz alınamadı; bildirimler bağlantı gelince kurulacak."
+            }
+            return
+        }
         #if DEBUG
         // Cihaz testi: Ramazan dışında sahur/iftar bildirimlerini görmek için (yalnızca DEBUG).
         if ProcessInfo.processInfo.arguments.contains("-uiTestRamadan") {

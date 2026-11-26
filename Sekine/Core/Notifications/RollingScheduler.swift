@@ -268,6 +268,23 @@ actor RollingScheduler {
         }
     }
 
+    /// Seçili konuma ait geçerli plan yokken (şehir değişti, yeni plan henüz inmedi) eski
+    /// şehrin bekleyen vakit/Ramazan/hatırlatma bildirimlerini kaldırır — yanlış vakitle
+    /// çalmaya devam etmesinler. YALNIZCA bu scheduler'ın kendi identifier'ları (v2 öneki,
+    /// v1/legacy kalıpları) silinir; yabancı kayıtlara dokunulmaz. Sürmekte olan
+    /// reschedule kuyruğu bitene kadar beklenir (araya girip yarım iş bırakmasın).
+    @discardableResult
+    func removeAllAppNotifications() async -> Int {
+        while let running = drainTask { await running.value }
+        let pending = await center.pendingNotificationRequests()
+        let ours = pending.map(\.identifier).filter { id in
+            id.hasPrefix(Self.v1Prefix) || Self.knownLegacyIdentifiers.contains(id) ||
+            Self.isKnownLegacyV1Format(id)
+        }
+        if !ours.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ours) }
+        return ours.count
+    }
+
     private func startDrainingIfNeeded() {
         guard drainTask == nil else { return }
         drainTask = Task { await drain() }
