@@ -12,11 +12,11 @@ struct PaywallView: View {
     @State private var purchasingProductID: String?
 
     private let features: [(String, String)] = [
-        ("speaker.wave.3.fill", "Tam ezan sesi (birden fazla müezzin)"),
-        ("paintbrush.fill", "Ekstra temalar ve uygulama ikonları"),
-        ("book.fill", "Dua, zikir ve Esmaül Hüsna koleksiyonları"),
+        ("paintbrush.fill", "Ekstra temalar"),
         ("applewatch", "Apple Watch uygulaması"),
-        ("mappin.and.ellipse", "Çoklu konum ve vakit başına özel ses")
+        ("mappin.and.ellipse", "Çoklu konum"),
+        ("bell.badge.fill", "Vakit başına bildirim sesi"),
+        ("chart.bar.fill", "Kaza geçmiş istatistikleri")
     ]
 
     var body: some View {
@@ -36,6 +36,7 @@ struct PaywallView: View {
                 .padding(24)
             }
             .background(Palette.background.ignoresSafeArea())
+            .task { await store.refreshIntroOfferEligibility() }
             .navigationTitle("Sekine Premium")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -89,7 +90,7 @@ struct PaywallView: View {
                         for: yearly,
                         title: "Yıllık — \(yearly.displayPrice)",
                         isPrimary: true,
-                        badge: "Önerilen · 7 gün ücretsiz deneme"
+                        badge: store.yearlyTrialLabel.map { "Önerilen · \($0)" } ?? "Önerilen"
                     )
                 }
                 if let lifetime = store.premiumProduct {
@@ -171,7 +172,8 @@ struct PaywallView: View {
             // Apple App Review otomatik yenilenen aboneliklerde bu bilgilerin (süre, fiyat,
             // otomatik yenilenme, deneme süresi) açıkça görünmesini şart koşar (Guideline 3.1.2).
             if store.yearlyProduct != nil {
-                Text("Yıllık abonelik 7 gün ücretsiz deneme sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler.")
+                Text(Self.renewalDisclosure(trialLabel: store.yearlyTrialLabel,
+                                            price: store.yearlyProduct?.displayPrice ?? ""))
                     .font(.footnote)
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -188,6 +190,16 @@ struct PaywallView: View {
             }
             .font(.footnote)
         }
+    }
+
+    /// Yıllık abonelik yasal metni (saf, testli). Denemeli varyantta ödeme DENEME BİTİMİNDE
+    /// alınır; denemesiz varyantta satın alma onayında — iki ifade birbiriyle çelişmemeli.
+    static func renewalDisclosure(trialLabel: String?, price: String) -> String {
+        let common = "mevcut dönemin bitiminden en az 24 saat önce iptal edilmezse abonelik otomatik yenilenir. Aboneliği istediğiniz zaman App Store hesap ayarlarından yönetebilir veya iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
+        if let trialLabel {
+            return "Yıllık abonelik \(trialLabel) sonrası \(price)/yıl; deneme bitiminde ödeme Apple ID hesabınızdan alınır; \(common)"
+        }
+        return "Yıllık abonelik \(price)/yıl; ödeme, satın alma onayında Apple ID hesabınızdan alınır; \(common)"
     }
 
     private static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!

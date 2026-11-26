@@ -104,7 +104,8 @@ promo text bunu öne çıkarıyor.
 - Uygulama ücretsizdir; isteğe bağlı IAP: "Sekine Premium" (ömür boyu, tek seferlik,
   `com.sekineapp.sekine.premium.lifetime`; yıllık abonelik `com.sekineapp.sekine.premium.yearly`, 7 gün deneme) ve 3 bağış (`tip.small/medium/large`,
   consumable). IAP'siz de uygulama tam işlevseldir (Zikir sekmesi, vakitler, bildirimler
-  ücretsiz) — premium yalnızca tam ezan sesi, ek temalar, çoklu konum gibi ekstraları açar.
+  ücretsiz) — premium yalnızca ek temalar, Apple Watch, çoklu konum, vakit başına
+  bildirim sesi ve kaza geçmiş istatistikleri gibi ekstraları açar.
 - Apple Watch companion app dahildir (`SekineWatch`), iPhone'dan bağımsız da çalışır
   (`WKRunsIndependentlyOfCompanionApp: true`).
 

@@ -23,6 +23,17 @@ struct SchedulerConfig: Sendable {
     /// Sahur hatırlatmasının imsaktan kaç dakika önce geleceği (0 = sahur bildirimi yok).
     var sahurLeadMinutes: Int = SchedulerConfig.defaultSahurLead
 
+    /// Premium kapısı uygulanmış kopya: Premium değilse Premium ses ücretsiz varsayılana
+    /// düşer ve vakit-başına özel sesler (Premium özellik) yok sayılır. Kullanıcının
+    /// kayıtlı ayarları değişmez; yalnızca zamanlanan içerik etkilenir.
+    func gated(isPremium: Bool) -> SchedulerConfig {
+        guard !isPremium else { return self }
+        var copy = self
+        copy.sound = sound.effective(isPremium: false)
+        copy.perPrayerSounds = [:]
+        return copy
+    }
+
     static let defaultSahurLead = 45
     static let allowedSahurLeads: Set<Int> = [0, 30, 45, 60, 90]
     /// Bozuk/eski/elle değiştirilmiş bir değer asla zamanlayıcıya ulaşmaz: izinli küme
@@ -146,7 +157,15 @@ actor RollingScheduler {
         let continuation: CheckedContinuation<RescheduleResult, Never>
     }
 
-    private var queue: [WorkItem] = []
+    /// Kuyruktaki iş: ya bir reschedule ya da "tüm uygulama bildirimlerini sil" işi. İkisi
+    /// AYNI FIFO'dan geçer; bu yüzden silme, kendisinden sonra kuyruğa giren reschedule'ı
+    /// asla silemez ve silmenin `await` aralıklarında başka iş başlamaz (drain tek task).
+    private enum Job {
+        case reschedule(WorkItem)
+        case clear(CheckedContinuation<Int, Never>)
+    }
+
+    private var queue: [Job] = []
     private var drainTask: Task<Void, Never>?
 
     /// BGTask `expirationHandler`'ının bildirdiği "artık zamanımız kalmadı" sinyali —
@@ -178,12 +197,18 @@ actor RollingScheduler {
     /// (Ramazan/DST gibi takvime bağlı davranışlar testleri bugünün tarihine bağımlı yapmasın).
     private let clock: @Sendable () -> Date
 
+    /// Premium kapısı (ses ayarları için). Üretimde App Group önbelleği; testler enjekte eder.
+    /// Her koşunun BAŞINDA okunur, böylece abonelik bitince bir sonraki zamanlama ücretsiz sesle yapılır.
+    private let isPremiumProvider: @Sendable () -> Bool
+
     init(center: NotificationScheduling = UNUserNotificationCenter.current(),
          expiredTokenTTL: TimeInterval = 60,
-         clock: @escaping @Sendable () -> Date = { Date() }) {
+         clock: @escaping @Sendable () -> Date = { Date() },
+         isPremiumProvider: @escaping @Sendable () -> Bool = { PremiumCache.isPremium }) {
         self.center = center
         self.expiredTokenTTL = expiredTokenTTL
         self.clock = clock
+        self.isPremiumProvider = isPremiumProvider
     }
 
     /// `BackgroundRefresh`'in `expirationHandler`'ından (senkron bir closure olduğu için
@@ -209,8 +234,8 @@ actor RollingScheduler {
 
         // İş hâlâ kuyrukta bekliyorsa (henüz başlamadıysa) sonsuza kadar beklemesin:
         // kuyruktan hemen çıkar, boş/deferred bir sonuçla tamamla (P1 fix #1).
-        if let idx = queue.firstIndex(where: { $0.token == token }) {
-            let item = queue.remove(at: idx)
+        if let idx = queue.firstIndex(where: { if case .reschedule(let w) = $0 { return w.token == token } else { return false } }),
+           case .reschedule(let item) = queue.remove(at: idx) {
             // `requested == added + deferred + failed` değişmezi (bkz. bilinen risk P2)
             // bu yolda da korunur: hiç başlamamış tek bir iş birimi = 1 istenen, 1 ertelenen.
             item.continuation.resume(returning: RescheduleResult(
@@ -232,8 +257,10 @@ actor RollingScheduler {
     /// çalışırsa "hemen tamamla" hızlı yolu yerine `expiredTokens` işaretlenir, ama B kendi
     /// sırasına gelmeden (A bitmeden) hiç başlamadığından test sonsuza kadar `await resultB`'de
     /// asılı kalırdı).
+    var queuedJobCountForTesting: Int { queue.count }
+
     func isTokenQueuedForTesting(_ token: RescheduleToken) -> Bool {
-        queue.contains { $0.token == token }
+        queue.contains { if case .reschedule(let w) = $0 { return w.token == token } else { return false } }
     }
 
     /// İstek kuyruğa eklenir; tek bir `drainTask` kuyruğu sırayla tüketir. Her çağıran
@@ -246,9 +273,33 @@ actor RollingScheduler {
         from schedule: PrayerSchedule, config: SchedulerConfig, token: RescheduleToken = RescheduleToken()
     ) async -> RescheduleResult {
         await withCheckedContinuation { (cont: CheckedContinuation<RescheduleResult, Never>) in
-            queue.append(WorkItem(schedule: schedule, config: config, token: token, continuation: cont))
+            queue.append(.reschedule(WorkItem(schedule: schedule, config: config, token: token, continuation: cont)))
             startDrainingIfNeeded()
         }
+    }
+
+    /// Seçili konuma ait geçerli plan yokken (şehir değişti, yeni plan henüz inmedi) eski
+    /// şehrin bekleyen vakit/Ramazan/hatırlatma bildirimlerini kaldırır — yanlış vakitle
+    /// çalmaya devam etmesinler. YALNIZCA bu scheduler'ın kendi identifier'ları (v2 öneki,
+    /// v1/legacy kalıpları) silinir; yabancı kayıtlara dokunulmaz. Silme, reschedule'larla
+    /// AYNI FIFO kuyruğunda bir iş olarak çalışır: kendisinden sonra kuyruğa giren
+    /// reschedule her zaman silmeden SONRA çalışır (doğru planı asla silmez).
+    @discardableResult
+    func removeAllAppNotifications() async -> Int {
+        await withCheckedContinuation { (cont: CheckedContinuation<Int, Never>) in
+            queue.append(.clear(cont))
+            startDrainingIfNeeded()
+        }
+    }
+
+    private func performClear() async -> Int {
+        let pending = await center.pendingNotificationRequests()
+        let ours = pending.map(\.identifier).filter { id in
+            id.hasPrefix(Self.v1Prefix) || Self.knownLegacyIdentifiers.contains(id) ||
+            Self.isKnownLegacyV1Format(id)
+        }
+        if !ours.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ours) }
+        return ours.count
     }
 
     private func startDrainingIfNeeded() {
@@ -258,9 +309,13 @@ actor RollingScheduler {
 
     private func drain() async {
         while !queue.isEmpty {
-            let item = queue.removeFirst()
-            let result = await performReschedule(from: item.schedule, config: item.config, token: item.token)
-            item.continuation.resume(returning: result)
+            switch queue.removeFirst() {
+            case .reschedule(let item):
+                let result = await performReschedule(from: item.schedule, config: item.config, token: item.token)
+                item.continuation.resume(returning: result)
+            case .clear(let cont):
+                cont.resume(returning: await performClear())
+            }
         }
         drainTask = nil
     }
@@ -268,8 +323,9 @@ actor RollingScheduler {
     // MARK: - Reconciliation (5 adım, kesin sıra)
 
     private func performReschedule(
-        from schedule: PrayerSchedule, config: SchedulerConfig, token: RescheduleToken
+        from schedule: PrayerSchedule, config rawConfig: SchedulerConfig, token: RescheduleToken
     ) async -> RescheduleResult {
+        let config = rawConfig.gated(isPremium: isPremiumProvider())
         // Koşu bitince (erken/normal fark etmez) kendi token'ını temizle — gecikmiş bir
         // `markExpired(token:)` çağrısı bu satırdan sonra gelirse en fazla TTL kadar
         // yaşayıp kendiliğinden süpürülür (bkz. `markExpired` dokümantasyonu), kalıcı

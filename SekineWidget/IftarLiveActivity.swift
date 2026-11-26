@@ -9,33 +9,52 @@ struct IftarLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: IftarActivityAttributes.self) { context in
             IftarLockScreenView(
-                dayNumber: context.attributes.dayNumber,
-                placeName: context.attributes.placeName,
-                iftar: context.state.iftar)
+                dayNumber: context.state.dayNumber,
+                placeName: context.state.placeName,
+                iftar: context.state.iftar,
+                isStale: context.isStale)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Image(systemName: "sunset.fill").font(.title2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(timerInterval: Date.now...max(context.state.iftar, Date.now.addingTimeInterval(1)),
-                         countsDown: true)
-                        .monospacedDigit()
-                        .frame(maxWidth: 90, alignment: .trailing)
+                    if context.isStale {
+                        Text(IftarActivityText.compactStale)
+                            .frame(maxWidth: 90, alignment: .trailing)
+                    } else {
+                        Text(timerInterval: Date.now...max(context.state.iftar, Date.now.addingTimeInterval(1)),
+                             countsDown: true)
+                            .monospacedDigit()
+                            .frame(maxWidth: 90, alignment: .trailing)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text("İftara kalan · Ramazan \(context.attributes.dayNumber). gün")
+                    Text(context.isStale
+                         ? IftarActivityText.expandedStale
+                         : context.state.dayNumber > 0
+                            ? "İftara kalan · Ramazan \(context.state.dayNumber). gün"
+                            : "İftara kalan")
                         .font(.footnote)
                 }
             } compactLeading: {
                 Image(systemName: "sunset.fill")
             } compactTrailing: {
-                Text(timerInterval: Date.now...max(context.state.iftar, Date.now.addingTimeInterval(1)),
-                     countsDown: true)
-                    .monospacedDigit()
-                    .frame(maxWidth: 52)
+                if context.isStale {
+                    // Yalnız ikon değil: sığdığı kadar metin.
+                    Text("İftar").font(.caption2.weight(.semibold))
+                } else {
+                    Text(timerInterval: Date.now...max(context.state.iftar, Date.now.addingTimeInterval(1)),
+                         countsDown: true)
+                        .monospacedDigit()
+                        .frame(maxWidth: 52)
+                }
             } minimal: {
-                Image(systemName: "sunset.fill")
+                if context.isStale {
+                    Text("İftar").font(.system(size: 9, weight: .semibold)).minimumScaleFactor(0.5)
+                } else {
+                    Image(systemName: "sunset.fill")
+                }
             }
         }
     }

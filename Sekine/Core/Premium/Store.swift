@@ -34,6 +34,9 @@ enum RestoreOutcome: Equatable {
     case networkError
     case verificationFailed
     case indeterminate
+    /// Entitlement taraması zaman aşımına uğradı: durum BİLİNMİYOR. "Satın alma yok" demek
+    /// ödeyen kullanıcıya yanlış olurdu; bu yüzden `.noPurchasesFound`'dan ayrı.
+    case storeUnreachable
     case other(String)
 
     /// Kullanıcıya gösterilecek metin. `nil` ise mesaj gösterilmez (başarı ya da sessiz iptal).
@@ -51,6 +54,8 @@ enum RestoreOutcome: Equatable {
             return "Satın alma doğrulanamadı. Lütfen daha sonra tekrar deneyin."
         case .indeterminate:
             return "Satın alma doğrulanıyor, lütfen birazdan tekrar deneyin."
+        case .storeUnreachable:
+            return "App Store'a şu an ulaşılamadı, lütfen tekrar deneyin."
         case .other:
             return "Geri yükleme başarısız oldu."
         }
@@ -66,6 +71,24 @@ enum RestoreOutcome: Equatable {
 struct VerifiedTransactionInfo: Equatable {
     let productID: String
     let isRevoked: Bool
+    /// Abonelik bitiş anı (ömürlükte nil). Geçmişteyse transaction artık erişim VERMEZ.
+    var expirationDate: Date? = nil
+
+    /// Bu transaction şu an erişim veriyor mu? İade/iptal edilmiş ya da süresi dolmuşsa
+    /// hayır — o durumda state doğrudan yazılmaz, StoreKit'ten yeniden hesaplanır.
+    func grantsAccess(now: Date = Date()) -> Bool {
+        if isRevoked { return false }
+        if let expirationDate, expirationDate <= now { return false }
+        return true
+    }
+}
+
+extension VerifiedTransactionInfo {
+    /// Hem satın alma hem `Transaction.updates` yolu bu kurucuyla özet çıkarır; böylece
+    /// `grantsAccess(now:)` iki yolda da aynı alanlara (revocation + expiration) bakar.
+    init(productID: String, revocationDate: Date?, expirationDate: Date?) {
+        self.init(productID: productID, isRevoked: revocationDate != nil, expirationDate: expirationDate)
+    }
 }
 
 /// StoreKit 2 mağaza sarmalayıcısı — backend YOK, cihaz-içi entitlement.
@@ -88,10 +111,14 @@ final class Store: ObservableObject, PremiumProviding {
         "com.sekineapp.sekine.tip.large"
     ]
 
-    private static let cacheKey = "settings.isPremium"
+    private static let cacheKey = PremiumCache.key
 
     @Published private(set) var premiumProduct: Product?
     @Published private(set) var yearlyProduct: Product?
+    /// Yıllık ürünün ÜCRETSİZ DENEME metni ("7 gün ücretsiz deneme"). `nil` = deneme yok, kullanıcı
+    /// uygun değil VEYA uygunluk henüz bilinmiyor (sorgu sürerken de `nil` — eski değer asla
+    /// kullanılmaz; bkz. `refreshIntroOfferEligibility()`). Paywall yalnızca doluyken deneme yazar.
+    @Published private(set) var yearlyTrialLabel: String?
     @Published private(set) var tipProducts: [Product] = []
     @Published private(set) var entitlementState: EntitlementState
     /// Cold-launch anında App Group önbelleğinde HERHANGİ bir değer (true ya da false)
@@ -172,6 +199,8 @@ final class Store: ObservableObject, PremiumProviding {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTestForcePremium") {
             entitlementState = .owned
+            // UI testleri de aynı kapıdan (App Group önbelleği) geçer: Premium tema/ses okuma yolları.
+            (UserDefaults(suiteName: AppGroup.identifier) ?? .standard).set(true, forKey: Self.cacheKey)
             hadAnyCachedEntitlementAtLaunch = true
             hadCachedOwnedEntitlementAtLaunch = true
             return
@@ -191,10 +220,13 @@ final class Store: ObservableObject, PremiumProviding {
         }
 
         // Uygulama açıkken gelen (başka cihaz/aile paylaşımı/iade) işlemleri dinle.
+        // Döngü ASLA yeniden taramayı beklemez: işleyici yalnızca senkron entitlement yazımını
+        // yapıp devam işini (finish/yeniden tarama) ayrı Task'a bırakır; asılı bir tarama
+        // sonraki olayları bloke edemez (bayat sonuçları generation sayacı zaten eler).
         updatesTask = Task { [weak self] in
             for await update in Transaction.updates {
                 guard let self else { continue }
-                await self.handleTransactionUpdate(update)
+                self.handleTransactionUpdate(update)
             }
         }
         Task {
@@ -221,6 +253,45 @@ final class Store: ObservableObject, PremiumProviding {
         } catch {
             purchaseError = "Ürünler yüklenemedi. İnternet bağlantınızı kontrol edin."
         }
+        await refreshIntroOfferEligibility()
+    }
+
+    /// Her çağrıda artar; yalnızca EN SON başlatılan uygunluk sorgusu sonucunu yazar.
+    private var introOfferGeneration = 0
+
+    /// Yıllık ürün için deneme uygunluğunu yeniden sorgular (paywall açılışı, satın alma,
+    /// restore, `Transaction.updates` sonrası). Sorgu sürerken önceki sonuç KULLANILMAZ:
+    /// önce `nil` yazılır (bilinmiyor = deneme yazma), sonuç gelince doldurulur.
+    func refreshIntroOfferEligibility() async {
+        introOfferGeneration += 1
+        let generation = introOfferGeneration
+        yearlyTrialLabel = nil
+        guard let subscription = yearlyProduct?.subscription,
+              let offer = subscription.introductoryOffer else { return }
+        let eligible = await subscription.isEligibleForIntroOffer
+        guard generation == introOfferGeneration else { return }
+        yearlyTrialLabel = Self.trialLabel(
+            isEligible: eligible,
+            isFreeTrial: offer.paymentMode == .freeTrial,
+            periodValue: offer.period.value,
+            periodUnit: offer.period.unit)
+    }
+
+    /// Deneme metni (saf, testli): yalnızca uygun kullanıcıya VE teklif gerçekten ücretsiz
+    /// deneme ise ("7 gün ücretsiz deneme"); indirimli/ön ödemeli tanıtım teklifi deneme DEĞİL.
+    nonisolated static func trialLabel(
+        isEligible: Bool, isFreeTrial: Bool, periodValue: Int, periodUnit: Product.SubscriptionPeriod.Unit
+    ) -> String? {
+        guard isEligible, isFreeTrial, periodValue > 0 else { return nil }
+        let unitName: String
+        switch periodUnit {
+        case .day: unitName = "gün"
+        case .week: unitName = "hafta"
+        case .month: unitName = "ay"
+        case .year: unitName = "yıl"
+        @unknown default: return nil
+        }
+        return "\(periodValue) \(unitName) ücretsiz deneme"
     }
 
     /// `isPremium` + App Group önbelleğini TEK yerde, atomik olarak yazar.
@@ -236,31 +307,52 @@ final class Store: ObservableObject, PremiumProviding {
     /// (Apple'ın önerdiği sıra: önce içerik/erişim teslimi, sonra finish). Bağış
     /// (consumable) transaction'ları entitlement mantığına hiç girmez, sadece finish edilir.
     func handleVerifiedTransaction(_ transaction: Transaction) async {
-        applyVerifiedTransactionInfo(
-            VerifiedTransactionInfo(productID: transaction.productID, isRevoked: false)
-        )
+        // Satın alma yolu da `Transaction.updates` ile AYNI özeti kurar (expiration + revocation).
+        let info = VerifiedTransactionInfo(
+            productID: transaction.productID,
+            revocationDate: transaction.revocationDate,
+            expirationDate: transaction.expirationDate)
+        applyVerifiedTransactionInfo(info)
         await transaction.finish()
+        await recomputeIfNotGranting(info)
+        await refreshIntroOfferEligibility()
     }
 
-    private func handleTransactionUpdate(_ update: VerificationResult<Transaction>) async {
+    @discardableResult
+    private func handleTransactionUpdate(_ update: VerificationResult<Transaction>) -> Task<Void, Never>? {
         switch update {
         case .verified(let transaction):
             // Açık iade/iptal `revocationDate` ile burada, `Transaction.updates`'te
             // yakalanır — `currentEntitlements` taraması (refreshEntitlements) revoke
             // edilmiş transaction'ları zaten hiç görmez, orada tekrar kontrol anlamsız.
-            applyVerifiedTransactionInfo(
-                VerifiedTransactionInfo(
-                    productID: transaction.productID,
-                    isRevoked: transaction.revocationDate != nil
-                )
-            )
-            await transaction.finish()
+            let info = VerifiedTransactionInfo(
+                productID: transaction.productID,
+                revocationDate: transaction.revocationDate,
+                expirationDate: transaction.expirationDate)
+            return handleUpdateInfo(info, finish: { await transaction.finish() })
         case .unverified(let transaction, let error):
             // Doğrulanamayan bir güncelleme entitlement'ı ASLA `owned`'a çevirmez ve mevcut
             // `owned`'ı bozmaz; ama sahip DEĞİLKEN "belirsiz" olarak işaretlenir (bkz.
             // `EntitlementState.indeterminate` sözleşmesi, bilinen risk #6).
             print("Store: Transaction.updates doğrulanamadı: \(error)")
             applyUnverifiedUpdate(productID: transaction.productID)
+            return nil
+        }
+    }
+
+    /// Doğrulanmış bir update'in StoreKit'ten bağımsız çekirdeği (testli): entitlement'ı
+    /// SENKRON yazar, sonra finish/yeniden tarama/uygunluk işini ayrı bir Task'a bırakıp
+    /// hemen döner — `Transaction.updates` döngüsü asılı bir taramayı beklemez.
+    @discardableResult
+    func handleUpdateInfo(_ info: VerifiedTransactionInfo, finish: @escaping () async -> Void) -> Task<Void, Never> {
+        applyVerifiedTransactionInfo(info)
+        return Task { [weak self] in
+            await finish()
+            // Revoke/süresi dolmuş: başka geçerli bir entitlement (ör. ömürlük + yıllık) olabilir
+            // ve senkron `notOwned` yazmak titreme yaratır → yazmadan StoreKit'ten yeniden
+            // hesapla, sonucu tarama yazar.
+            await self?.recomputeIfNotGranting(info)
+            await self?.refreshIntroOfferEligibility()
         }
     }
 
@@ -277,10 +369,21 @@ final class Store: ObservableObject, PremiumProviding {
     /// atılmaz), sadece kendi generation'ını artırarak o an sürmekte olan bayatlamış
     /// `refreshEntitlements()` taramalarını geçersiz kılar. `StoreEntitlementTests` bunu
     /// gerçek bir StoreKit satın alma/restore akışı tetiklemeden doğrudan çağırır.
-    func applyVerifiedTransactionInfo(_ info: VerifiedTransactionInfo) {
-        guard Self.entitlementProductIDs.contains(info.productID) else { return }
-        setPremium(!info.isRevoked)
+    ///
+    /// Erişim VERMEYEN (revoke/süresi dolmuş) transaction state'e YAZILMAZ: körlemesine
+    /// `notOwned` başka geçerli bir entitlement'ı kapatır ve titreme yaratır; çağıran
+    /// `recomputeIfNotGranting` ile yeniden taramayı bekler.
+    func applyVerifiedTransactionInfo(_ info: VerifiedTransactionInfo, now: Date = Date()) {
+        guard Self.entitlementProductIDs.contains(info.productID), info.grantsAccess(now: now) else { return }
+        setPremium(true)
         refreshGeneration += 1
+    }
+
+    /// Erişim vermeyen entitlement transaction'ında StoreKit'ten yeniden hesapla ve sonucu yaz
+    /// (ödeme kalmadıysa sonuç `notOwned`). Diğer durumlarda hiçbir şey yapmaz.
+    func recomputeIfNotGranting(_ info: VerifiedTransactionInfo, now: Date = Date()) async {
+        guard Self.entitlementProductIDs.contains(info.productID), !info.grantsAccess(now: now) else { return }
+        await refreshEntitlements()
     }
 
     /// Geçmiş satın almaları keşfetmek için StoreKit'in mevcut entitlement'larını
@@ -305,11 +408,62 @@ final class Store: ObservableObject, PremiumProviding {
     /// `refreshGeneration == generation` kontrolü yalnızca "benden SONRA kimse (bir başka
     /// refresh ya da verified bir purchase/update) generation'ı ilerletmedi mi" sorusuna
     /// gerçekten cevap versin.
-    func refreshEntitlements() async {
+    /// Önbelleksiz ilk taramada boş sonuç için yeniden deneme sayısı/aralığı (test seam'i).
+    var emptyScanMaxRetries = 3
+    var emptyScanRetryDelay: Duration = .seconds(2)
+
+    /// Tek bir `entitlementsScanProvider` taramasının azami süresi (test seam'i). Aşılırsa
+    /// tarama sonucu YOK sayılır: ne `notOwned` ne `owned` yazılır, mevcut durum korunur.
+    var entitlementsScanTimeout: Duration = .seconds(20)
+
+    /// Taramayı zaman aşımıyla çalıştırır; zaman aşımında `nil`. Sağlayıcı iptale
+    /// duyarsız asılsa bile (StoreKit daemon'ı yok/yanıtsız) çağıran bloke olmaz: sonuç
+    /// ilk biten taraftan alınır, geç gelen yok sayılır.
+    private func scanWithTimeout() async -> (foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool)? {
+        let provider = entitlementsScanProvider
+        let timeout = entitlementsScanTimeout
+        return await withCheckedContinuation { continuation in
+            let gate = ScanGate(continuation)
+            let scanTask = Task { gate.finish(await provider()) }
+            Task {
+                try? await Task.sleep(for: timeout)
+                if gate.finish(nil) { scanTask.cancel() }
+            }
+        }
+    }
+
+    /// Dönüş: tarama zaman aşımına uğramadan tamamlandı VE sonucu uygulandı mı? `false` =
+    /// sonuç bilinmiyor (zaman aşımı ya da tarama sürerken generation değişip geçersizleşti),
+    /// durum bu tarama tarafından değiştirilmedi (restore bunu "satın alma yok" diye
+    /// yorumlamamalı).
+    @discardableResult
+    func refreshEntitlements() async -> Bool {
         refreshGeneration += 1
         let myGeneration = refreshGeneration
-        let scan = await entitlementsScanProvider()
-        applyRefreshResult(
+        guard var scan = await scanWithTimeout() else {
+            print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
+            return false
+        }
+        // Önbelleği olmayan ilk açılışta (`.loading`) veya `.owned` iken boş tarama güvenilmez olabilir
+        // (özellikle Watch'ta StoreKit henüz hazır değilken): hemen `notOwned` yazıp ödeyen
+        // kullanıcıyı paywall'a kilitlemek yerine state `.loading` kalır ve kısa aralıklarla
+        // yeniden denenir. Gerçekten ödemeyen kullanıcı yalnızca birkaç sn gecikmeyle `notOwned` olur.
+        var retries = 0
+        // `.owned` iken de aynı: geçici boş tarama (StoreKit hazır değil) ödeyen kullanıcıyı
+        // hemen düşürmesin; sürekli boşsa yeniden denemelerden sonra `notOwned` olur.
+        while entitlementState == .loading || entitlementState == .owned,
+              !scan.foundOwnedEntitlement, !scan.sawUnverifiedEntitlement,
+              retries < emptyScanMaxRetries {
+            retries += 1
+            try? await Task.sleep(for: emptyScanRetryDelay)
+            guard refreshGeneration == myGeneration else { return false }
+            guard let retried = await scanWithTimeout() else {
+                print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
+                return false
+            }
+            scan = retried
+        }
+        return applyRefreshResult(
             foundOwnedEntitlement: scan.foundOwnedEntitlement,
             sawUnverifiedEntitlement: scan.sawUnverifiedEntitlement,
             generation: myGeneration
@@ -322,10 +476,12 @@ final class Store: ObservableObject, PremiumProviding {
     /// çalışmak yerine bu fonksiyonu doğrudan, kontrollü generation değerleriyle çağırarak
     /// "stale bir taramanın sonucu asla verified bir purchase/update'i ezmez" garantisini
     /// deterministik olarak doğrular.
-    func applyRefreshResult(foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool, generation: Int) {
+    /// Dönüş: sonuç uygulandı mı (`false` = generation değişmiş, tarama geçersiz).
+    @discardableResult
+    func applyRefreshResult(foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool, generation: Int) -> Bool {
         // Bu tarama sürerken bir purchase/update state'i çoktan (daha güncel bir bilgiyle)
         // yazdıysa, bu taramanın bayatlamış sonucu ASLA state'in üzerine yazılmaz.
-        guard refreshGeneration == generation else { return }
+        guard refreshGeneration == generation else { return false }
 
         if foundOwnedEntitlement {
             setPremium(true)
@@ -340,6 +496,7 @@ final class Store: ObservableObject, PremiumProviding {
         } else {
             setPremium(false)
         }
+        return true
     }
 
     /// Satın alma. Başarılıysa true. (Bağışlar entitlement vermez; sadece finish edilir.)
@@ -468,7 +625,11 @@ final class Store: ObservableObject, PremiumProviding {
             // Restore'un GERÇEKTEN yeni bir şey doğrulayıp doğrulamadığını ayırt edebilmek
             // için tarama öncesi durumu yakala (bkz. `RestoreOutcome.alreadyOwned`).
             let priorState = entitlementState
-            await refreshEntitlements()
+            let scanCompleted = await refreshEntitlements()
+            await refreshIntroOfferEligibility()
+            // Tarama zaman aşımına uğradıysa durum eski kalmıştır; owned değilse "satın alma
+            // yok" demek ödeyen kullanıcıyı yanıltır → belirsiz/ulaşılamadı de.
+            if !scanCompleted, entitlementState != .owned { return .storeUnreachable }
             switch entitlementState {
             case .owned:
                 return (priorState == .owned) ? .alreadyOwned : .restored
@@ -545,6 +706,28 @@ private final class OnceGate: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         if claimed { return false }
         claimed = true
+        return true
+    }
+}
+
+/// `scanWithTimeout()` için tek-sefer sürdürme kapısı: tarama ile zaman aşımı yarışır,
+/// yalnızca İLK gelen continuation'ı sürdürür (çift resume çökmesini önler).
+private final class ScanGate: @unchecked Sendable {
+    typealias Result = (foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool)?
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Result, Never>?
+
+    init(_ continuation: CheckedContinuation<Result, Never>) { self.continuation = continuation }
+
+    /// İlk çağrıysa continuation'ı sürdürür ve true döner.
+    @discardableResult
+    func finish(_ value: Result) -> Bool {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        lock.unlock()
+        guard let c else { return false }
+        c.resume(returning: value)
         return true
     }
 }

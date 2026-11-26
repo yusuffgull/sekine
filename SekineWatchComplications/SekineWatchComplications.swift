@@ -7,6 +7,8 @@ struct SekineComplicationEntry: TimelineEntry {
     let date: Date
     let nextPrayer: Prayer?
     let nextDate: Date?
+    /// Planın saat dilimi (saat metinleri cihazın değil, konumun saatiyle gösterilir).
+    var timeZone: TimeZone = .current
 }
 
 struct SekineComplicationProvider: TimelineProvider {
@@ -42,7 +44,8 @@ struct SekineComplicationProvider: TimelineProvider {
             return SekineComplicationEntry(date: date, nextPrayer: nil, nextDate: nil)
         }
         let next = schedule.nextTime(after: date)
-        return SekineComplicationEntry(date: date, nextPrayer: next?.prayer, nextDate: next?.date)
+        return SekineComplicationEntry(date: date, nextPrayer: next?.prayer, nextDate: next?.date,
+                                        timeZone: schedule.timeZone)
     }
 }
 
@@ -68,7 +71,7 @@ struct SekineComplicationView: View {
                 Image(systemName: entry.nextPrayer?.systemImage ?? "moon.stars.fill")
                     .font(.system(size: 13))
                 if let d = entry.nextDate {
-                    Text(Self.hm(d)).font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    Text(hm(d)).font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
             }
         }
@@ -82,7 +85,7 @@ struct SekineComplicationView: View {
                     .font(.headline)
                     .widgetAccentable()
                 HStack(spacing: 6) {
-                    Text(Self.hm(d)).font(.subheadline.bold().monospacedDigit())
+                    Text(hm(d)).font(.subheadline.bold().monospacedDigit())
                     Text(d, style: .timer)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -98,7 +101,7 @@ struct SekineComplicationView: View {
     private var inline: some View {
         Label {
             if let name = entry.nextPrayer?.displayName, let d = entry.nextDate {
-                Text("\(name) \(Self.hm(d))")
+                Text("\(name) \(hm(d))")
             } else {
                 Text("Namaz vakti")
             }
@@ -112,18 +115,15 @@ struct SekineComplicationView: View {
         Image(systemName: entry.nextPrayer?.systemImage ?? "moon.stars.fill")
             .widgetLabel {
                 if let d = entry.nextDate {
-                    Text(Self.hm(d))
+                    Text(hm(d))
                 } else {
                     Text("--:--")
                 }
             }
     }
 
-    private static func hm(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "HH:mm"
-        return f.string(from: date)
+    private func hm(_ date: Date) -> String {
+        WidgetTimeSupport.hm(date, in: entry.timeZone)
     }
 }
 

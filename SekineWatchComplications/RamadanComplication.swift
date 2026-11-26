@@ -8,6 +8,8 @@ struct RamadanComplicationEntry: TimelineEntry {
     let date: Date
     let info: RamadanInfo?
     let daysUntilStart: Int?
+    /// Planın saat dilimi (saat metinleri cihazın değil, konumun saatiyle gösterilir).
+    var timeZone: TimeZone = .current
 }
 
 struct RamadanComplicationProvider: TimelineProvider {
@@ -26,11 +28,11 @@ struct RamadanComplicationProvider: TimelineProvider {
         let now = Date()
         var entries = [makeEntry(at: now)]
         if let schedule = PrayerCache.load() {
-            let boundaries = schedule.days.flatMap(\.times)
-                .filter { ($0.prayer == .fajr || $0.prayer == .maghrib) && $0.date > now }
-                .sorted { $0.date < $1.date }
-                .prefix(6)
-            for t in boundaries { entries.append(makeEntry(at: t.date.addingTimeInterval(1))) }
+            // Gün (plan saat diliminde 00:00), imsak ve akşam sınırlarında yeni entry:
+            // faz (sahur sonu ↔ iftar) ve gün numarası güncellensin.
+            for t in WidgetTimeSupport.ramadanBoundaries(schedule: schedule, now: now) {
+                entries.append(makeEntry(at: t.addingTimeInterval(1)))
+            }
         }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
@@ -42,7 +44,8 @@ struct RamadanComplicationProvider: TimelineProvider {
         return RamadanComplicationEntry(
             date: date,
             info: RamadanInfo.current(schedule: schedule, now: date),
-            daysUntilStart: RamadanInfo.daysUntilStart(schedule: schedule, now: date))
+            daysUntilStart: RamadanInfo.daysUntilStart(schedule: schedule, now: date),
+            timeZone: schedule.timeZone)
     }
 }
 
@@ -73,7 +76,7 @@ struct RamadanComplicationView: View {
             VStack(spacing: 1) {
                 Image(systemName: symbol).font(.system(size: 13))
                 if let info = entry.info {
-                    Text(Self.hm(info.target)).font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    Text(hm(info.target)).font(.system(size: 13, weight: .semibold).monospacedDigit())
                 } else if let n = entry.daysUntilStart {
                     Text("\(n)g").font(.system(size: 13, weight: .semibold))
                 }
@@ -85,10 +88,10 @@ struct RamadanComplicationView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let info = entry.info {
-                Label("\(info.dayNumber). gün · \(caption(info))", systemImage: symbol)
+                Label(info.isEveningOfPreviousDay ? info.dayTitle : "\(info.dayTitle) · \(caption(info))", systemImage: symbol)
                     .font(.caption.bold()).widgetAccentable()
                 Text(info.target, style: .timer).font(.title3.bold().monospacedDigit())
-                Text(Self.hm(info.target)).font(.caption2).foregroundStyle(.secondary)
+                Text(hm(info.target)).font(.caption2).foregroundStyle(.secondary)
             } else if let n = entry.daysUntilStart {
                 Label("Ramazan'a \(n) gün", systemImage: "moon.stars.fill").font(.headline)
             } else {
@@ -102,7 +105,7 @@ struct RamadanComplicationView: View {
     private var inline: some View {
         Label {
             if let info = entry.info {
-                Text("\(caption(info)) \(Self.hm(info.target))")
+                Text("\(caption(info)) \(hm(info.target))")
             } else if let n = entry.daysUntilStart {
                 Text("Ramazan'a \(n) gün")
             } else {
@@ -114,15 +117,12 @@ struct RamadanComplicationView: View {
     private var corner: some View {
         Image(systemName: symbol)
             .widgetLabel {
-                if let info = entry.info { Text(Self.hm(info.target)) } else { Text("--:--") }
+                if let info = entry.info { Text(hm(info.target)) } else { Text("--:--") }
             }
     }
 
-    private static func hm(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "HH:mm"
-        return f.string(from: date)
+    private func hm(_ date: Date) -> String {
+        WidgetTimeSupport.hm(date, in: entry.timeZone)
     }
 }
 

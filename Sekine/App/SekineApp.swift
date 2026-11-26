@@ -31,6 +31,10 @@ struct SekineApp: App {
     /// atamak, `AppDelegate.application(_:didFinishLaunchingWithOptions:)` içinde
     /// `BackgroundRefresh.register(scheduler:)` çağrılmadan ÖNCE garantili olarak tamamlanır.
     init() {
+        #if DEBUG
+        RamadanFixture.installIfRequested()   // store init'inden ÖNCE: önbelleği okusun
+        RamadanFixture.installSelectedLocation()
+        #endif
         let scheduler = RollingScheduler()
         _store = StateObject(wrappedValue: PrayerTimeStore(scheduler: scheduler))
         appDelegate.scheduler = scheduler
@@ -53,10 +57,17 @@ struct SekineApp: App {
                 .task { await bootstrap() }
                 .onReceive(NotificationCenter.default.publisher(for: .iftarLiveActivityPreferenceChanged)) { _ in syncLiveActivity() }
         }
+        // Premium durumu değişince (bitti/iade/satın alma) bildirim sesleri yeni kapıyla yeniden zamanlanır.
+        .onChange(of: iap.isPremium) { _, _ in Task { await bootstrap() } }
         // İlk açılışta plan bootstrap'tan SONRA yüklenebilir: plan gelince de senkronla.
         .onChange(of: store.schedule?.fetchedAt) { _, _ in syncLiveActivity() }
+        // Konum değişince plan seçili konuma ait olmaktan çıkar: Live Activity hemen bitsin/yenilensin.
+        .onChange(of: settings.location) { _, _ in syncLiveActivity() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                // Abonelik sessizce bitebilir (StoreKit event göndermez): entitlement taraması
+                // yalnızca Store.init()'te değil, uygulama her öne geldiğinde de çalışır.
+                Task { await iap.refreshEntitlements() }
                 Task {
                     await bootstrap()
                     syncLiveActivity()
@@ -68,15 +79,19 @@ struct SekineApp: App {
 
     /// Ramazan'da oruç sürerken iftar Live Activity'sini başlatır/bitirir (bkz. manager).
     private func syncLiveActivity() {
-        var schedule = store.schedule
+        // Plan seçili konuma ait değilse nil → Live Activity başlatılmaz, açıksa biter.
+        var schedule = IftarLiveActivityManager.schedule(store.schedule, matching: settings.location)
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTestRamadan") {
             schedule = schedule?.forcingRamadanForUITest()
         }
         #endif
-        IftarLiveActivityManager.sync(
-            schedule: schedule, placeName: settings.location?.name ?? schedule?.placeName ?? "",
-            enabled: settings.iftarLiveActivity)
+        // Başlatma yalnızca ön planda; arka planda yalnız güncelle/bitir.
+        let canStart = scenePhase == .active
+        // Yer adı HER ZAMAN planla tutarlı (saatler o planın şehrine ait).
+        let placeName = schedule?.placeName ?? ""
+        let enabled = settings.iftarLiveActivity
+        Task { await IftarLiveActivityManager.syncAsync(schedule: schedule, placeName: placeName, enabled: enabled, canStart: canStart) }
     }
 
     /// App açılışında/öne gelince: izin durumunu tazele, veri varsa kapsamı
@@ -159,3 +174,25 @@ struct SekineApp: App {
 
     static let locationDriftThresholdMeters: CLLocationDistance = 25_000
 }
+
+#if DEBUG
+extension RamadanFixture {
+    /// Fixture planının ait olduğu konum (plan ile aynı ad/koordinat/ilçe).
+    static func location(for schedule: PrayerSchedule) -> SavedLocation {
+        SavedLocation(name: schedule.placeName, latitude: schedule.latitude,
+                      longitude: schedule.longitude, diyanetDistrictID: schedule.diyanetDistrictID)
+    }
+
+    /// Fixture aktifken onboarding'i tamamlanmış say ve seçili konumu fixture planının konumu
+    /// yap (aksi halde konum-eşleşme kapıları planı reddeder). `AppSettings` henüz yaratılmadı:
+    /// aynı App Group anahtarlarına doğrudan yazılır. Yalnızca DEBUG.
+    static func installSelectedLocation() {
+        guard let schedule else { return }
+        let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
+        if let data = try? JSONEncoder().encode(location(for: schedule)) {
+            defaults.set(data, forKey: "settings.location")
+        }
+        defaults.set(true, forKey: "settings.onboarded")
+    }
+}
+#endif

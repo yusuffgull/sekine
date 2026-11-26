@@ -48,6 +48,7 @@ final class StoreEntitlementTests: XCTestCase {
         // `AppStore.sync()` gibi süresiz askıda kalabiliyor — anında dönen sahte bir
         // sonuçla değiştirerek TÜM testleri bu hataya bağımlı olmaktan kurtarıyoruz.
         store.entitlementsScanProvider = { (foundOwnedEntitlement: false, sawUnverifiedEntitlement: false) }
+        store.emptyScanRetryDelay = .zero
     }
 
     override func tearDownWithError() throws {
@@ -151,11 +152,11 @@ final class StoreEntitlementTests: XCTestCase {
             }
         }
 
-        async let first: Void = store.refreshEntitlements()
+        async let first: Bool = store.refreshEntitlements()
         // İlk refresh'in generation'ını alıp scanProvider içinde askıya girmesini garanti et.
         while callCount < 1 { await Task.yield() }
 
-        async let second: Void = store.refreshEntitlements()
+        async let second: Bool = store.refreshEntitlements()
         // İkinci refresh kendi generation'ını alıp taramasını tamamlayıp state'i "owned"
         // yazana kadar bekle.
         while store.entitlementState != .owned { await Task.yield() }
@@ -202,17 +203,50 @@ final class StoreEntitlementTests: XCTestCase {
         XCTAssertFalse(store.isPremium)
     }
 
-    /// Açık revocation (iade/iptal) `applyVerifiedTransactionInfo` üzerinden geldiğinde
-    /// entitlement kesin olarak `notOwned`'a döner.
-    func testRevokedTransactionClearsOwnership() {
+    /// Açık revocation (iade/iptal): senkron `notOwned` YAZILMAZ (titreme); yeniden tarama
+    /// beklenir ve ödeme kalmadıysa sonuç `notOwned` olur.
+    func testRevokedTransactionClearsOwnershipAfterRescan() async {
         store.applyVerifiedTransactionInfo(
             VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false)
         )
         XCTAssertEqual(store.entitlementState, .owned)
 
+        let revoked = VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: true)
+        store.applyVerifiedTransactionInfo(revoked)
+        XCTAssertEqual(store.entitlementState, .owned, "revoke state'i senkron düşürmemeli")
+
+        await store.recomputeIfNotGranting(revoked) // tarama: hiçbir entitlement yok
+        XCTAssertEqual(store.entitlementState, .notOwned)
+        XCTAssertFalse(store.isPremium)
+    }
+
+    /// Revoke edilen ürünün yanında başka geçerli entitlement varsa premium kalır.
+    func testRevokeKeepsPremiumWhenAnotherEntitlementRemains() async {
         store.applyVerifiedTransactionInfo(
-            VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: true)
+            VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false)
         )
+        store.entitlementsScanProvider = { (foundOwnedEntitlement: true, sawUnverifiedEntitlement: false) }
+        await store.recomputeIfNotGranting(VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: true))
+        XCTAssertEqual(store.entitlementState, .owned)
+    }
+
+    /// Süresi dolmuş abonelik transaction'ı `setPremium(true)` yazmaz; yeniden hesaplanır.
+    func testExpiredTransactionDoesNotGrantAndRecomputes() async {
+        let now = Date()
+        let expired = VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false,
+                                              expirationDate: now.addingTimeInterval(-1))
+        XCTAssertFalse(expired.grantsAccess(now: now))
+        store.applyVerifiedTransactionInfo(expired, now: now)
+        XCTAssertNotEqual(store.entitlementState, .owned, "süresi dolmuş transaction owned yazmamalı")
+
+        let active = VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false,
+                                             expirationDate: now.addingTimeInterval(3600))
+        XCTAssertTrue(active.grantsAccess(now: now))
+        store.applyVerifiedTransactionInfo(active, now: now)
+        XCTAssertEqual(store.entitlementState, .owned)
+
+        // Süresi dolmuş + tarama boş → yeniden hesap sonucu notOwned.
+        await store.recomputeIfNotGranting(expired, now: now)
         XCTAssertEqual(store.entitlementState, .notOwned)
     }
 
@@ -351,5 +385,104 @@ final class StoreEntitlementTests: XCTestCase {
         } else {
             XCTFail("bilinmeyen hata .other'a düşmeli, geldi: \(outcome)")
         }
+    }
+
+    // MARK: - Tarama zaman aşımı / updates döngüsü bloke olmaz / purchase yolu özeti
+
+    /// Asılan tarama: refresh zaman aşımıyla döner ve durumu DEĞİŞTİRMEZ (ne owned ne notOwned).
+    func testHungScanTimesOutAndLeavesStateUntouched() async {
+        store.applyVerifiedTransactionInfo(VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false))
+        XCTAssertEqual(store.entitlementState, .owned)
+        store.entitlementsScanTimeout = .milliseconds(100)
+        store.entitlementsScanProvider = {
+            // İptale duyarsız asılma: yalnızca çok uzun uyku (zaman aşımı kazanmalı).
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .owned, "Zaman aşımında durum değişmemeli")
+    }
+
+    /// F3: restore sırasında tarama zaman aşımına uğrarsa "satın alma yok" DENMEZ.
+    func testRestoreWithHungScanReportsStoreUnreachableNotNoPurchases() async {
+        store.syncProvider = { }
+        store.entitlementsScanTimeout = .milliseconds(100)
+        store.entitlementsScanProvider = {
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        let outcome = await store.restore()
+        XCTAssertEqual(outcome, .storeUnreachable)
+        XCTAssertNotEqual(outcome, .noPurchasesFound)
+        XCTAssertEqual(outcome.userFacingMessage, "App Store'a şu an ulaşılamadı, lütfen tekrar deneyin.")
+    }
+
+    /// VISION tur 5 P2b: restore taraması sürerken başka bir refresh generation'ı ilerletirse
+    /// (tarama geçersizleşir) restore belirsiz durumdan `.noPurchasesFound` ÜRETMEZ.
+    func testRestoreWithSupersededScanNeverReportsNoPurchases() async {
+        XCTAssertEqual(store.entitlementState, .loading)
+        store.syncProvider = { }
+        store.emptyScanRetryDelay = .zero
+        var callCount = 0
+        var releaseFirstScan: CheckedContinuation<Void, Never>?
+        store.entitlementsScanProvider = {
+            callCount += 1
+            if callCount == 1 {
+                await withCheckedContinuation { releaseFirstScan = $0 }
+            }
+            return (foundOwnedEntitlement: false, sawUnverifiedEntitlement: false)
+        }
+        async let outcome = store.restore()
+        while callCount < 1 { await Task.yield() }
+        // Başka bir refresh generation'ı ilerletir; restore'un taraması geçersizleşir.
+        let other = await store.refreshEntitlements()
+        XCTAssertTrue(other)
+        releaseFirstScan?.resume()
+        let result = await outcome
+        XCTAssertEqual(result, .storeUnreachable)
+        XCTAssertNotEqual(result, .noPurchasesFound)
+    }
+
+    func testHungScanOnLoadingStateStaysLoading() async {
+        XCTAssertEqual(store.entitlementState, .loading)
+        store.entitlementsScanTimeout = .milliseconds(100)
+        store.entitlementsScanProvider = {
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .loading, "Zaman aşımı notOwned yazmamalı")
+    }
+
+    /// Erişim vermeyen (revoke) update'in yeniden taraması askıdayken ikinci update işlenir.
+    func testSecondUpdateIsProcessedWhileRescanHangs() async {
+        store.entitlementsScanTimeout = .seconds(3600)
+        store.entitlementsScanProvider = {
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        let revoked = VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: true)
+        let first = store.handleUpdateInfo(revoked, finish: {})   // anında döner, tarama arkada asılı
+        XCTAssertNotEqual(store.entitlementState, .owned)
+        store.handleUpdateInfo(VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false), finish: {})
+        XCTAssertEqual(store.entitlementState, .owned, "Asılı tarama sonraki update'i bloke etmemeli")
+        first.cancel()
+    }
+
+    /// Satın alma yolu da (bkz. `init(productID:revocationDate:expirationDate:)`) süresi dolmuş /
+    /// iade edilmiş transaction'ı erişim sayMaz; updates yoluyla aynı karar.
+    func testPurchasePathInfoHonoursExpirationAndRevocation() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let past = now.addingTimeInterval(-60), future = now.addingTimeInterval(3600)
+        let expired = VerifiedTransactionInfo(productID: Store.yearlyID, revocationDate: nil, expirationDate: past)
+        let revoked = VerifiedTransactionInfo(productID: Store.yearlyID, revocationDate: past, expirationDate: future)
+        let active = VerifiedTransactionInfo(productID: Store.yearlyID, revocationDate: nil, expirationDate: future)
+        XCTAssertFalse(expired.grantsAccess(now: now))
+        XCTAssertFalse(revoked.grantsAccess(now: now))
+        XCTAssertTrue(active.grantsAccess(now: now))
+        store.applyVerifiedTransactionInfo(expired, now: now)
+        XCTAssertNotEqual(store.entitlementState, .owned, "Süresi dolmuş satın alma erişim vermemeli")
+        store.applyVerifiedTransactionInfo(active, now: now)
+        XCTAssertEqual(store.entitlementState, .owned)
     }
 }

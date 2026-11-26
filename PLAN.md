@@ -50,13 +50,13 @@ yükseltildi. İçeriği:
 - [ ] 2–3 hafta sonra ASC Analytics: dönüşüm (hedef ≥%1.6), "ezan vakti" sırası (baseline ~70)
 
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
-> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. Uygulama başlamadı (21 Kas); sıra/sahiplik: `docs/handoff.md` NEXT.** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
+> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. 26 Kas 2026: B1–B5 + M1 + ödeme düzeltmeleri UYGULANDI (226 test yeşil, VISION/NATASHA incelemeli; ayrıntı `docs/handoff.md` 26 Kas).** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
 **BLOCKER**
-- [ ] B1 Diyanet önbelleği yedek kaynakla eziliyor: `PrayerTimeStore.apply()` koşulsuz kaydediyor (PrayerTimeStore.swift:101); Diyanet bir kez cevap vermezse Aladhan (hicri yok, akşam 1–3 dk erken) üstüne yazılır → Ramazan kartı/sahur/iftar/widget/Live Activity kapanır, sahur bildirimleri silinir. Düzeltme: bugünü kapsayan Diyanet verisi yedekle değiştirilmez; yedek yalnız eksik günler için.
-- [ ] B2 Son iftardan sonra (Bayram arifesi akşamı) Bayram sabahı için "imsağa kalan" sayacı: `RamadanInfo.current` ertesi günün hâlâ Ramazan olduğunu kontrol etmiyor (RamadanInfo.swift:43). Test yok.
-- [ ] B3 Widget/komplikasyon gece yarısı güncellenmiyor (RamadanWidget.swift:30, RamadanComplication.swift:29 yalnız imsak/akşam entry'si; `WidgetCenter` hiç çağrılmıyor) → 00:00–imsak arası gün numarası uygulamayla farklı; Ramazan'ın ilk gecesi widget "1 gün kaldı" derken sahur bildirimi gelir.
-- [ ] B4 Paywall olmayan/ücretsiz şeyleri satıyor (PaywallView.swift:15-17): "Tam ezan sesi (birden fazla müezzin)" — ses dosyası YOK; "uygulama ikonları" ücretsiz; "Dua, zikir ve Esmaül Hüsna" ücretsiz (mağaza da ücretsiz diyor). App Review 2.3/3.1 + iade riski.
-- [ ] B5 İftar Live Activity iftarda bitmiyor: kilit ekranında donmuş "0:00" uygulama açılana kadar kalır (IftarLiveActivityManager.swift). Reklamda gösterilecek özellik.
+- [x] B1 Diyanet önbelleği yedek kaynakla eziliyor: `PrayerTimeStore.apply()` koşulsuz kaydediyor (PrayerTimeStore.swift:101); Diyanet bir kez cevap vermezse Aladhan (hicri yok, akşam 1–3 dk erken) üstüne yazılır → Ramazan kartı/sahur/iftar/widget/Live Activity kapanır, sahur bildirimleri silinir. Düzeltme: bugünü kapsayan Diyanet verisi yedekle değiştirilmez; yedek yalnız eksik günler için.
+- [x] B2 Son iftardan sonra (Bayram arifesi akşamı) Bayram sabahı için "imsağa kalan" sayacı: `RamadanInfo.current` ertesi günün hâlâ Ramazan olduğunu kontrol etmiyor (RamadanInfo.swift:43). Test yok.
+- [x] B3 Widget/komplikasyon gece yarısı güncellenmiyor (RamadanWidget.swift:30, RamadanComplication.swift:29 yalnız imsak/akşam entry'si; `WidgetCenter` hiç çağrılmıyor) → 00:00–imsak arası gün numarası uygulamayla farklı; Ramazan'ın ilk gecesi widget "1 gün kaldı" derken sahur bildirimi gelir.
+- [x] B4 Paywall olmayan/ücretsiz şeyleri satıyor (PaywallView.swift:15-17): "Tam ezan sesi (birden fazla müezzin)" — ses dosyası YOK; "uygulama ikonları" ücretsiz; "Dua, zikir ve Esmaül Hüsna" ücretsiz (mağaza da ücretsiz diyor). App Review 2.3/3.1 + iade riski.
+- [x] B5 İftar Live Activity iftarda bitmiyor: kilit ekranında donmuş "0:00" uygulama açılana kadar kalır (IftarLiveActivityManager.swift). Reklamda gösterilecek özellik.
 **RISK / yapılmalı**
 - [ ] PrivacyInfo.xcprivacy yok (UserDefaults vb. required-reason API beyanı).
 - [ ] Gerçek cihazda satın alma + geri yükleme (yıllık + ömürlük) — HİÇ yapılmadı (kullanıcı).

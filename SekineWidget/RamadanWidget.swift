@@ -9,6 +9,8 @@ struct RamadanEntry: TimelineEntry {
     let info: RamadanInfo?
     /// Ramazan'a kalan gün (yalnızca yüklü Diyanet penceresi içinde bilinir).
     let daysUntilStart: Int?
+    /// Planın saat dilimi (saat metinleri cihazın değil, konumun saatiyle gösterilir).
+    var timeZone: TimeZone = .current
 }
 
 struct RamadanProvider: TimelineProvider {
@@ -26,12 +28,11 @@ struct RamadanProvider: TimelineProvider {
         let now = Date()
         var entries = [makeEntry(at: now)]
         if let schedule = PrayerCache.load() {
-            // İmsak/akşam sınırlarında yeni entry: faz (sahur sonu ↔ iftar) ve gün numarası güncellensin.
-            let boundaries = schedule.days.flatMap(\.times)
-                .filter { ($0.prayer == .fajr || $0.prayer == .maghrib) && $0.date > now }
-                .sorted { $0.date < $1.date }
-                .prefix(6)
-            for t in boundaries { entries.append(makeEntry(at: t.date.addingTimeInterval(1))) }
+            // Gün (plan saat diliminde 00:00), imsak ve akşam sınırlarında yeni entry:
+            // faz (sahur sonu ↔ iftar) ve gün numarası güncellensin.
+            for t in WidgetTimeSupport.ramadanBoundaries(schedule: schedule, now: now) {
+                entries.append(makeEntry(at: t.addingTimeInterval(1)))
+            }
         }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
@@ -42,7 +43,8 @@ struct RamadanProvider: TimelineProvider {
         }
         return RamadanEntry(date: date,
                             info: RamadanInfo.current(schedule: schedule, now: date),
-                            daysUntilStart: RamadanInfo.daysUntilStart(schedule: schedule, now: date))
+                            daysUntilStart: RamadanInfo.daysUntilStart(schedule: schedule, now: date),
+                            timeZone: schedule.timeZone)
     }
 }
 
@@ -70,17 +72,14 @@ struct RamadanWidgetEntryView: View {
         entry.info?.phase == .untilSahurEnd ? "moon.stars.fill" : "sunset.fill"
     }
 
-    private static func hm(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "HH:mm"
-        return f.string(from: d)
+    private func hm(_ d: Date) -> String {
+        WidgetTimeSupport.hm(d, in: entry.timeZone)
     }
 
     private var inline: some View {
         Label {
             if let info = entry.info {
-                Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(Self.hm(info.target))")
+                Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(hm(info.target))")
             } else if let n = entry.daysUntilStart {
                 Text("Ramazan'a \(n) gün")
             } else {
@@ -95,7 +94,7 @@ struct RamadanWidgetEntryView: View {
             VStack(spacing: 1) {
                 Image(systemName: symbol).font(.system(size: 13))
                 if let info = entry.info {
-                    Text(Self.hm(info.target)).font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    Text(hm(info.target)).font(.system(size: 13, weight: .semibold).monospacedDigit())
                 } else if let n = entry.daysUntilStart {
                     Text("\(n)g").font(.system(size: 13, weight: .semibold))
                 }
@@ -107,10 +106,10 @@ struct RamadanWidgetEntryView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let info = entry.info {
-                Label("\(info.dayNumber). gün · \(label)", systemImage: symbol)
+                Label(info.isEveningOfPreviousDay ? info.dayTitle : "\(info.dayTitle) · \(label)", systemImage: symbol)
                     .font(.caption.bold()).widgetAccentable()
                 Text(info.target, style: .timer).font(.title3.bold().monospacedDigit())
-                Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(Self.hm(info.target))")
+                Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(hm(info.target))")
                     .font(.caption2).foregroundStyle(.secondary)
             } else if let n = entry.daysUntilStart {
                 Label("Ramazan'a \(n) gün", systemImage: "moon.stars.fill").font(.headline)
@@ -125,15 +124,16 @@ struct RamadanWidgetEntryView: View {
     private var small: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let info = entry.info {
-                Text("RAMAZAN · \(info.dayNumber). GÜN")
+                Text("RAMAZAN · \(info.dayTitleUppercased)")
                     .font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     .foregroundStyle(Self.gold)
                 Text(label).font(.caption).foregroundStyle(.secondary)
                 Text(info.target, style: .timer)
                     .font(.system(.title, design: .rounded).bold().monospacedDigit())
                     .minimumScaleFactor(0.7).lineLimit(1)
                 Spacer()
-                Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(Self.hm(info.target))")
+                Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(hm(info.target))")
                     .font(.caption.bold().monospacedDigit())
             } else if let n = entry.daysUntilStart {
                 Text("RAMAZAN").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1)
