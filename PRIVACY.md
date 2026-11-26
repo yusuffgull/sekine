@@ -17,12 +17,13 @@ verinizi toplamıyor, saklamıyor veya paylaşmıyoruz.**
 ## İnternet bağlantısı
 Sekine, seçtiğiniz il/ilçe için namaz vakitlerini bir kez indirip cihazınızda saklar ve
 ardından çevrimdışı çalışır. Vakitleri indirmek için:
-- **Diyanet İşleri Başkanlığı** kaynaklı vakit servisine (ezanvakti / namazvakti.diyanet.gov.tr),
-- ve yedek olarak **Aladhan** vakit servisine
+- **Diyanet İşleri Başkanlığı** verisini sunan üçüncü taraf ayna `ezanvakti.emushaf.net` adresine: yalnızca
+  seçtiğiniz **ilçenin kimlik numarası (ID)** gönderilir; koordinat gönderilmez,
+- ve yedek olarak **Aladhan** (`api.aladhan.com`) vakit servisine: yaklaşık 1 km'ye yuvarlanmış **koordinat**
+  gönderilir.
 
-yalnızca **seçtiğiniz konumun bilgisi (il/ilçe veya koordinat)** iletilir. Aylık imsakiyede Diyanet'in
-yayımladığı pencerenin ötesindeki günler için ("yaklaşık" vakitler) aynı konumun koordinatı (yaklaşık 1 km'ye
-yuvarlanmış olarak) Aladhan servisine iletilir. Konumdan il/ilçe adını bulmak ve ilçe aramak için
+Aladhan servisi ayrıca, Diyanet'in yayımladığı aylık imsakiye penceresinin ötesindeki günler ("yaklaşık"
+vakitler) için aynı yuvarlanmış koordinatla çağrılır. Konumdan il/ilçe adını bulmak ve ilçe aramak için
 cihazın konum çözümleme servisi (Apple) kullanılır; Sekine ayrıca App Store sürüm kontrolü için Apple'a
 yalnızca uygulama kimliğini ve ülke kodunu gönderir. Kimliğinizi
 belirleyen hiçbir bilgi (isim, e-posta, cihaz kimliği vb.) gönderilmez.
@@ -59,11 +60,11 @@ your personal data.**
   no ads.
 - **Location** is used **only on your device** to determine local prayer times. It is
   never sent to us or any third party, never stored remotely, never sold.
-- **Network use:** to download prayer times for your selected district, only the location
-  you choose (district or coordinates) is sent to a Diyanet-sourced times service
-  (ezanvakti / namazvakti.diyanet.gov.tr) and, as a fallback, the Aladhan service. No
-  identifying information is transmitted. Times are cached on-device and the app then
-  works offline.
+- **Network use:** to download prayer times, only your selected district's ID is sent to
+  `ezanvakti.emushaf.net` (a third-party mirror serving Diyanet data); no coordinates are sent
+  there. As a fallback, and for days beyond Diyanet's published monthly window, coordinates rounded to
+  about 1 km are sent to the Aladhan service (`api.aladhan.com`). No identifying information is
+  transmitted. Times are cached on-device and the app then works offline.
 - **Notifications** are scheduled locally on your device.
 - **Purchases** (lifetime Premium and tips) are handled entirely by Apple. We never see,
   collect, or store your payment details; entitlement is kept on-device only.
