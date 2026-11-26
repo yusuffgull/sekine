@@ -417,6 +417,32 @@ final class StoreEntitlementTests: XCTestCase {
         XCTAssertEqual(outcome.userFacingMessage, "App Store'a şu an ulaşılamadı, lütfen tekrar deneyin.")
     }
 
+    /// VISION tur 5 P2b: restore taraması sürerken başka bir refresh generation'ı ilerletirse
+    /// (tarama geçersizleşir) restore belirsiz durumdan `.noPurchasesFound` ÜRETMEZ.
+    func testRestoreWithSupersededScanNeverReportsNoPurchases() async {
+        XCTAssertEqual(store.entitlementState, .loading)
+        store.syncProvider = { }
+        store.emptyScanRetryDelay = .zero
+        var callCount = 0
+        var releaseFirstScan: CheckedContinuation<Void, Never>?
+        store.entitlementsScanProvider = {
+            callCount += 1
+            if callCount == 1 {
+                await withCheckedContinuation { releaseFirstScan = $0 }
+            }
+            return (foundOwnedEntitlement: false, sawUnverifiedEntitlement: false)
+        }
+        async let outcome = store.restore()
+        while callCount < 1 { await Task.yield() }
+        // Başka bir refresh generation'ı ilerletir; restore'un taraması geçersizleşir.
+        let other = await store.refreshEntitlements()
+        XCTAssertTrue(other)
+        releaseFirstScan?.resume()
+        let result = await outcome
+        XCTAssertEqual(result, .storeUnreachable)
+        XCTAssertNotEqual(result, .noPurchasesFound)
+    }
+
     func testHungScanOnLoadingStateStaysLoading() async {
         XCTAssertEqual(store.entitlementState, .loading)
         store.entitlementsScanTimeout = .milliseconds(100)

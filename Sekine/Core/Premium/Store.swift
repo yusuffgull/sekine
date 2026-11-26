@@ -432,8 +432,10 @@ final class Store: ObservableObject, PremiumProviding {
         }
     }
 
-    /// Dönüş: tarama zaman aşımına uğramadan tamamlandı mı? `false` = sonuç bilinmiyor,
-    /// durum değiştirilmedi (restore bunu "satın alma yok" diye yorumlamamalı).
+    /// Dönüş: tarama zaman aşımına uğramadan tamamlandı VE sonucu uygulandı mı? `false` =
+    /// sonuç bilinmiyor (zaman aşımı ya da tarama sürerken generation değişip geçersizleşti),
+    /// durum bu tarama tarafından değiştirilmedi (restore bunu "satın alma yok" diye
+    /// yorumlamamalı).
     @discardableResult
     func refreshEntitlements() async -> Bool {
         refreshGeneration += 1
@@ -454,19 +456,18 @@ final class Store: ObservableObject, PremiumProviding {
               retries < emptyScanMaxRetries {
             retries += 1
             try? await Task.sleep(for: emptyScanRetryDelay)
-            guard refreshGeneration == myGeneration else { return true }
+            guard refreshGeneration == myGeneration else { return false }
             guard let retried = await scanWithTimeout() else {
                 print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
                 return false
             }
             scan = retried
         }
-        applyRefreshResult(
+        return applyRefreshResult(
             foundOwnedEntitlement: scan.foundOwnedEntitlement,
             sawUnverifiedEntitlement: scan.sawUnverifiedEntitlement,
             generation: myGeneration
         )
-        return true
     }
 
     /// `refreshEntitlements()`'ın (potansiyel olarak uzun süren `await` içeren) taraması
@@ -475,10 +476,12 @@ final class Store: ObservableObject, PremiumProviding {
     /// çalışmak yerine bu fonksiyonu doğrudan, kontrollü generation değerleriyle çağırarak
     /// "stale bir taramanın sonucu asla verified bir purchase/update'i ezmez" garantisini
     /// deterministik olarak doğrular.
-    func applyRefreshResult(foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool, generation: Int) {
+    /// Dönüş: sonuç uygulandı mı (`false` = generation değişmiş, tarama geçersiz).
+    @discardableResult
+    func applyRefreshResult(foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool, generation: Int) -> Bool {
         // Bu tarama sürerken bir purchase/update state'i çoktan (daha güncel bir bilgiyle)
         // yazdıysa, bu taramanın bayatlamış sonucu ASLA state'in üzerine yazılmaz.
-        guard refreshGeneration == generation else { return }
+        guard refreshGeneration == generation else { return false }
 
         if foundOwnedEntitlement {
             setPremium(true)
@@ -493,6 +496,7 @@ final class Store: ObservableObject, PremiumProviding {
         } else {
             setPremium(false)
         }
+        return true
     }
 
     /// Satın alma. Başarılıysa true. (Bağışlar entitlement vermez; sadece finish edilir.)

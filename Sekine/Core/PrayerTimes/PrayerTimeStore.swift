@@ -148,7 +148,8 @@ final class PrayerTimeStore: ObservableObject {
             // Eski şehrin bekleyen bildirimleri çalmaya devam etmesin (kullanıcı bildirimleri
             // kapatmış olsa bile): uygulamanın kendi tüm bildirimleri kaldırılır.
             await scheduler.removeAllAppNotifications()
-            if settings.location != nil {
+            // İşlenemeyen konumda "şehrinizi yeniden seçin" mesajı öncelikli kalır.
+            if let location = settings.location, Self.isProcessable(location) {
                 errorMessage = "Seçili konum için vakitler henüz alınamadı; bildirimler bağlantı gelince kurulacak."
             }
             return

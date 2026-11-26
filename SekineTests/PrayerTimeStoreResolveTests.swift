@@ -301,4 +301,23 @@ final class PrayerTimeStoreRefreshTests: XCTestCase {
         XCTAssertTrue(PrayerTimeStore.isProcessable(SavedLocation(name: "X", latitude: nil, longitude: nil, diyanetDistrictID: "9541")))
         XCTAssertFalse(PrayerTimeStore.isProcessable(legacy))
     }
+
+    /// VISION tur 5 P2a: önbellek YOKKEN de işlenemeyen konumda "yeniden seç" mesajı,
+    /// rescheduleNotifications'ın "bağlantı gelince kurulacak" mesajıyla ezilmemeli.
+    func testUnprocessableLocationWithoutCacheKeepsReselectMessage() async {
+        let base = AppGroup.containerURL
+            ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        try? FileManager.default.removeItem(at: base.appendingPathComponent(AppGroup.scheduleFileName))
+        XCTAssertNil(PrayerCache.load())
+        let legacy = SavedLocation(name: "Eski", latitude: nil, longitude: nil)
+        let failing = StubProvider(sourceIdentifier: "aladhan-13") { _ in throw PrayerProviderError.emptyResult }
+        let store = PrayerTimeStore(providers: [failing], scheduler: RollingScheduler(center: PendingCenter()))
+        XCTAssertNil(store.schedule)
+        let settings = AppSettings()
+        settings.location = legacy
+        await store.refresh(location: legacy, settings: settings)
+        XCTAssertEqual(store.errorMessage, "Konumunuz güncellenmeli: Ayarlar'dan şehrinizi yeniden seçin.")
+        await store.rescheduleNotifications(settings: settings)
+        XCTAssertEqual(store.errorMessage, "Konumunuz güncellenmeli: Ayarlar'dan şehrinizi yeniden seçin.")
+    }
 }
