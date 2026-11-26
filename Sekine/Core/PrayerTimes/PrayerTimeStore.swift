@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 /// Uygulamanın vakit beyni: cache'i yükler, gerektiğinde indirir (Diyanet → Aladhan →
 /// lokal fallback zinciri), diske yazar ve bildirimleri yeniden zamanlar.
@@ -11,6 +12,8 @@ final class PrayerTimeStore: ObservableObject {
     /// Öncelik sırası: birebir Diyanet → Aladhan (yaklaşık, konum) → lokal hesap (çevrimdışı).
     private let providers: [PrayerTimeProvider]
     private let scheduler: RollingScheduler
+    /// Artan istek kimliği: await sonrası eski (geçersiz kalmış) bir isteğin sonucu uygulanmasın.
+    private var latestRequestID = 0
 
     /// `scheduler`: uygulama genelinde TEK kanonik instance enjekte edilir (composition
     /// root `SekineApp.init()`) — bu tip kendi instance'ını YARATMAZ. Varsayılan değer
@@ -40,19 +43,71 @@ final class PrayerTimeStore: ObservableObject {
         }
     }
 
+    /// Yeni gelen planın mevcut plana karşı nasıl işleneceği.
+    enum Resolution: Equatable {
+        /// Gelen plan mevcudun yerine yazılır.
+        case apply
+        /// Mevcut Diyanet planı aynen korunur; gelen (yedek kaynak) plan atılır.
+        case keepExisting
+    }
+
+    /// Saf karar: Diyanet planı AYNI konum için BUGÜNÜ kapsıyorsa, Diyanet dışı bir kaynak
+    /// onun yerine yazılmaz ve onunla birleştirilmez — bir planda hiçbir zaman iki kaynak olmaz
+    /// (aylık/paylaşım etiketleri ve gün anahtarları bozulmasın). Aksi halde gelen plan uygulanır.
+    nonisolated static func resolve(existing: PrayerSchedule?, incoming: PrayerSchedule,
+                        requested: SavedLocation, now: Date) -> Resolution {
+        guard let existing,
+              existing.source == "diyanet",
+              incoming.source != "diyanet",
+              isSameLocation(existing, requested),
+              existing.day(containing: now) != nil
+        else { return .apply }
+        return .keepExisting
+    }
+
+    /// Plan istenen konuma mı ait? İkisinde de Diyanet ilçe ID'si varsa onu karşılaştırır;
+    /// yoksa koordinat, koordinat da yoksa yer adı kimlik olarak kullanılır.
+    nonisolated static func isSameLocation(_ schedule: PrayerSchedule, _ location: SavedLocation) -> Bool {
+        if let scheduleID = schedule.diyanetDistrictID, let locationID = location.diyanetDistrictID {
+            return scheduleID == locationID
+        }
+        if let scheduleLat = schedule.latitude, let scheduleLon = schedule.longitude,
+           let lat = location.latitude, let lon = location.longitude {
+            return abs(scheduleLat - lat) < 0.01 && abs(scheduleLon - lon) < 0.01
+        }
+        // Koordinat yoksa (geocode başarısız) yer adı kimlik olarak kullanılır.
+        return schedule.placeName == location.name
+    }
+
     func refresh(location: SavedLocation, settings: AppSettings) async {
+        latestRequestID += 1
+        let requestID = latestRequestID
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer { if requestID == latestRequestID { isLoading = false } }
+
+        /// İstek başka bir istekle veya konum değişikliğiyle geçersiz kaldıysa sonucu uygulama.
+        func isStale() -> Bool {
+            if requestID != latestRequestID { return true }
+            if let current = settings.location, location != current { return true }
+            return false
+        }
 
         var lastError: Error?
         for provider in providers where provider.canHandle(location) {
             do {
                 let result = try await provider.fetchSchedule(for: location)
-                apply(result)
-                // Diyanet dışı bir kaynağa düştüysek kullanıcıyı bilgilendir.
-                if result.source != "diyanet" {
-                    errorMessage = "Diyanet vakitleri alınamadı; yaklaşık vakitler gösteriliyor. Bağlantı gelince güncellenecek."
+                if isStale() { return }
+                switch Self.resolve(existing: schedule, incoming: result,
+                                    requested: location, now: Date()) {
+                case .keepExisting:
+                    errorMessage = "Diyanet'e şu an ulaşılamadı; kayıtlı Diyanet vakitleri kullanılıyor."
+                case .apply:
+                    apply(result)
+                    // Diyanet dışı bir kaynağa düştüysek kullanıcıyı bilgilendir.
+                    if result.source != "diyanet" {
+                        errorMessage = "Diyanet vakitleri alınamadı; yaklaşık vakitler gösteriliyor. Bağlantı gelince güncellenecek."
+                    }
                 }
                 await rescheduleNotifications(settings: settings)
                 return
@@ -61,8 +116,11 @@ final class PrayerTimeStore: ObservableObject {
                 continue
             }
         }
+        if isStale() { return }
         errorMessage = (lastError as? PrayerProviderError)?.errorDescription
             ?? "Vakitler yüklenemedi. İnternet bağlantınızı kontrol edin."
+        // Önbellek başka bir konuma aitse o eski şehrin vakitleriyle bildirim KURMA.
+        if let schedule, !Self.isSameLocation(schedule, location) { return }
         await rescheduleNotifications(settings: settings)
     }
 
@@ -101,19 +159,15 @@ final class PrayerTimeStore: ObservableObject {
     private func apply(_ schedule: PrayerSchedule) {
         self.schedule = schedule
         PrayerCache.save(schedule)
+        // Widget/komplikasyonlar aynı App Group önbelleğinden okur; iPhone ve Watch
+        // her biri kendi kaydından sonra kendi timeline'ını tazeler.
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Yeniden indirme gerekiyor mu? (konum değişti, kaynak yükseltilebilir, kapsam bitiyor)
     private func needsRefresh(for location: SavedLocation) -> Bool {
         guard let schedule else { return true }
-        let sameLocation: Bool
-        if let scheduleLat = schedule.latitude, let scheduleLon = schedule.longitude,
-           let lat = location.latitude, let lon = location.longitude {
-            sameLocation = abs(scheduleLat - lat) < 0.01 && abs(scheduleLon - lon) < 0.01
-        } else {
-            // Koordinat yoksa (geocode başarısız) yer adı kimlik olarak kullanılır.
-            sameLocation = schedule.placeName == location.name
-        }
+        let sameLocation = Self.isSameLocation(schedule, location)
         if !sameLocation { return true }
         // Diyanet ID'si var ama cache Diyanet değilse, birebir veriye yükselt.
         if location.diyanetDistrictID != nil, schedule.source != "diyanet" { return true }

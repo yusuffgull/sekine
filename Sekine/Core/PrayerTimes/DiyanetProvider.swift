@@ -66,7 +66,8 @@ struct DiyanetProvider: PrayerTimeProvider {
             timeZoneIdentifier: scheduleTZIdentifier,
             source: sourceIdentifier,
             fetchedAt: Date(),
-            days: days)
+            days: days,
+            diyanetDistrictID: districtID)
     }
 }
 
