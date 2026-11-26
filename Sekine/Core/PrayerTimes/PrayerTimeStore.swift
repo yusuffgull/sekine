@@ -124,8 +124,16 @@ final class PrayerTimeStore: ObservableObject {
         await rescheduleNotifications(settings: settings)
     }
 
+    /// Saf karar: plan seçili konuma aitse plan, değilse (ya da konum yoksa) nil.
+    nonisolated static func schedule(_ schedule: PrayerSchedule?, matching location: SavedLocation?) -> PrayerSchedule? {
+        guard let schedule, let location, isSameLocation(schedule, location) else { return nil }
+        return schedule
+    }
+
     func rescheduleNotifications(settings: AppSettings) async {
-        guard var schedule else { return }
+        // TEK ortak giriş (ayarlar, watch arka plan, refresh hepsi buradan geçer): plan seçili
+        // konuma ait değilse eski şehrin vakitleriyle bildirim KURMA — sessizce yanlış vakit olmaz.
+        guard var schedule = Self.schedule(schedule, matching: settings.location) else { return }
         #if DEBUG
         // Cihaz testi: Ramazan dışında sahur/iftar bildirimlerini görmek için (yalnızca DEBUG).
         if ProcessInfo.processInfo.arguments.contains("-uiTestRamadan") {

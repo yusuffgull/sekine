@@ -44,6 +44,12 @@ enum IftarLiveActivityManager {
         return .start(desired)
     }
 
+    /// Saf karar: plan seçili konuma aitse plan, değilse nil. nil, `action`'da "bitir/başlatma"
+    /// demektir — eski şehrin iftar saati yeni şehir adıyla (ya da hiç) gösterilmez.
+    nonisolated static func schedule(_ schedule: PrayerSchedule?, matching location: SavedLocation?) -> PrayerSchedule? {
+        PrayerTimeStore.schedule(schedule, matching: location)
+    }
+
     /// Stale metin seçimi (saf): sayaç mı, "İftar vakti" mi.
     nonisolated static func showsCountdown(isStale: Bool) -> Bool { !isStale }
 

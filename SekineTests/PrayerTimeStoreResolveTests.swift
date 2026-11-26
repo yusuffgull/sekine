@@ -182,4 +182,39 @@ final class PrayerTimeStoreRefreshTests: XCTestCase {
         XCTAssertEqual(center2.adds, 0, "Yanlış şehrin eski planıyla bildirim kurulmamalı")
         XCTAssertNotNil(store.errorMessage)
     }
+
+    /// Ortak giriş: plan seçili konuma ait değilse (ayarlar ekranı / watch arka plan yolu da
+    /// buradan geçer) bildirim kurulmaz; aitse kurulur.
+    func testRescheduleNotificationsRefusesScheduleOfOtherLocation() async {
+        let a = SavedLocation(name: "A", latitude: 40, longitude: 30)
+        let b = SavedLocation(name: "B", latitude: 41, longitude: 30)
+        let ok = StubProvider(sourceIdentifier: "aladhan-13") { [self] loc in
+            plan(place: loc.name, lat: loc.latitude!)
+        }
+        let center = CountingCenter()
+        let store = PrayerTimeStore(providers: [ok], scheduler: RollingScheduler(center: center))
+        let settings = AppSettings()
+        settings.location = a
+        await store.refresh(location: a, settings: settings)
+        let afterRefresh = center.adds
+        XCTAssertGreaterThan(afterRefresh, 0)
+
+        settings.location = b   // plan hâlâ A'ya ait
+        await store.rescheduleNotifications(settings: settings)
+        XCTAssertEqual(center.adds, afterRefresh, "Başka şehrin planıyla bildirim kurulmamalı")
+
+        settings.location = a
+        await store.rescheduleNotifications(settings: settings)
+        XCTAssertGreaterThan(center.adds, afterRefresh, "Plan konuma aitse bildirim kurulmalı")
+    }
+
+    func testScheduleMatchingLocationPureDecision() {
+        let a = SavedLocation(name: "A", latitude: 40, longitude: 30)
+        let b = SavedLocation(name: "B", latitude: 41, longitude: 30)
+        let p = plan(place: "A", lat: 40)
+        XCTAssertNotNil(PrayerTimeStore.schedule(p, matching: a))
+        XCTAssertNil(PrayerTimeStore.schedule(p, matching: b))
+        XCTAssertNil(PrayerTimeStore.schedule(p, matching: nil))
+        XCTAssertNil(PrayerTimeStore.schedule(nil, matching: a))
+    }
 }

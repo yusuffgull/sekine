@@ -33,6 +33,7 @@ struct SekineApp: App {
     init() {
         #if DEBUG
         RamadanFixture.installIfRequested()   // store init'inden ÖNCE: önbelleği okusun
+        RamadanFixture.installSelectedLocation()
         #endif
         let scheduler = RollingScheduler()
         _store = StateObject(wrappedValue: PrayerTimeStore(scheduler: scheduler))
@@ -76,7 +77,8 @@ struct SekineApp: App {
 
     /// Ramazan'da oruç sürerken iftar Live Activity'sini başlatır/bitirir (bkz. manager).
     private func syncLiveActivity() {
-        var schedule = store.schedule
+        // Plan seçili konuma ait değilse nil → Live Activity başlatılmaz, açıksa biter.
+        var schedule = IftarLiveActivityManager.schedule(store.schedule, matching: settings.location)
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTestRamadan") {
             schedule = schedule?.forcingRamadanForUITest()
@@ -84,7 +86,8 @@ struct SekineApp: App {
         #endif
         // Başlatma yalnızca ön planda; arka planda yalnız güncelle/bitir.
         let canStart = scenePhase == .active
-        let placeName = settings.location?.name ?? schedule?.placeName ?? ""
+        // Yer adı HER ZAMAN planla tutarlı (saatler o planın şehrine ait).
+        let placeName = schedule?.placeName ?? ""
         let enabled = settings.iftarLiveActivity
         Task { await IftarLiveActivityManager.syncAsync(schedule: schedule, placeName: placeName, enabled: enabled, canStart: canStart) }
     }
@@ -169,3 +172,25 @@ struct SekineApp: App {
 
     static let locationDriftThresholdMeters: CLLocationDistance = 25_000
 }
+
+#if DEBUG
+extension RamadanFixture {
+    /// Fixture planının ait olduğu konum (plan ile aynı ad/koordinat/ilçe).
+    static func location(for schedule: PrayerSchedule) -> SavedLocation {
+        SavedLocation(name: schedule.placeName, latitude: schedule.latitude,
+                      longitude: schedule.longitude, diyanetDistrictID: schedule.diyanetDistrictID)
+    }
+
+    /// Fixture aktifken onboarding'i tamamlanmış say ve seçili konumu fixture planının konumu
+    /// yap (aksi halde konum-eşleşme kapıları planı reddeder). `AppSettings` henüz yaratılmadı:
+    /// aynı App Group anahtarlarına doğrudan yazılır. Yalnızca DEBUG.
+    static func installSelectedLocation() {
+        guard let schedule else { return }
+        let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
+        if let data = try? JSONEncoder().encode(location(for: schedule)) {
+            defaults.set(data, forKey: "settings.location")
+        }
+        defaults.set(true, forKey: "settings.onboarded")
+    }
+}
+#endif

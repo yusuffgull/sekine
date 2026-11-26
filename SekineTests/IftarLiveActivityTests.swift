@@ -53,6 +53,20 @@ final class IftarLiveActivityTests: XCTestCase {
         let legacy = M.Content(dayNumber: 0, placeName: "", iftar: date(18, 25))
         XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: legacy, canStart: false), .update(content))
     }
+    func testScheduleOfOtherLocationEndsActivityAndNeverStarts() {
+        // `schedule(hicriMonth:)` yer adı "T", koordinat yok → konum kimliği ad.
+        let own = SavedLocation(name: "T", latitude: nil, longitude: nil)
+        let other = SavedLocation(name: "Başka", latitude: nil, longitude: nil)
+        let plan = schedule(hicriMonth: 9)
+        // Eşleşen konum: normal akış.
+        XCTAssertEqual(act(M.schedule(plan, matching: own), date(12, 0)), .start(content))
+        // Eşleşmeyen konum: başlatma yok.
+        XCTAssertEqual(act(M.schedule(plan, matching: other), date(12, 0)), .none)
+        // Açık aktivite varsa bitirilir (eski şehrin saati yeni şehirde kalmaz).
+        XCTAssertEqual(act(M.schedule(plan, matching: other), date(12, 0), active: content), .endAll)
+        // Konum yoksa doğrulanamaz → bitir/başlatma.
+        XCTAssertEqual(act(M.schedule(plan, matching: nil), date(12, 0), active: content), .endAll)
+    }
     func testBackgroundPlaceNameComesFromPlanNotActiveActivity() {
         // Plan yer adı farklıysa (kullanıcı şehir değiştirdi) arka plan update eder.
         let old = M.Content(dayNumber: 2, placeName: "Eski Şehir", iftar: date(18, 25))

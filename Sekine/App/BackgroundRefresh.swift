@@ -92,7 +92,10 @@ enum BackgroundRefresh {
     static func syncLiveActivityFromCache() async {
         let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
         let enabled = defaults.object(forKey: "settings.iftarLiveActivity") as? Bool ?? true
-        await IftarLiveActivityManager.syncBackground(schedule: PrayerCache.load(), enabled: enabled)
+        // Önbellek seçili konuma ait değilse (nil) açık aktivite bitirilir: eski şehrin iftar saati kalmaz.
+        let schedule = scheduleMatchingSelectedLocation(
+            PrayerCache.load(), locationData: defaults.data(forKey: "settings.location"))
+        await IftarLiveActivityManager.syncBackground(schedule: schedule, enabled: enabled)
     }
 
     /// Saf karar: önbellekteki plan, kayıtlı (seçili) konuma aitse plan, değilse nil.
