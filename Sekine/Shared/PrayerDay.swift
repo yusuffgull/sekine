@@ -54,6 +54,9 @@ struct PrayerSchedule: Codable, Sendable {
     let source: String        // "aladhan-13" | "local-adhan"
     let fetchedAt: Date
     let days: [PrayerDay]
+    /// Planı üreten Diyanet ilçe ID'si (yalnızca Diyanet kaynağı doldurur). "Aynı konum"
+    /// kararında koordinattan önce bu kullanılır. Opsiyonel: eski önbellek decode olur.
+    var diyanetDistrictID: String? = nil
 
     var timeZone: TimeZone {
         TimeZone(identifier: timeZoneIdentifier) ?? .current
