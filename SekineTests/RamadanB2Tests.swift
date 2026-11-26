@@ -130,11 +130,16 @@ final class RamadanB2Tests: XCTestCase {
 
     func testLiveActivityOnlyDuringFast() throws {
         let s = try schedule()
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: s, now: date(2, 12, 21), hasActive: false), .none)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: s, now: date(2, 7, 20), hasActive: false), .none)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: s, now: date(2, 12, 21), hasActive: true), .endAll)
-        XCTAssertEqual(IftarLiveActivityManager.action(schedule: s, now: date(2, 12, 12), hasActive: false),
-                       .start(dayNumber: 5, iftar: date(2, 12, 18, 20)))
+        typealias M = IftarLiveActivityManager
+        let place = "İstanbul"
+        let open = M.Content(dayNumber: 5, placeName: place, iftar: date(2, 12, 18, 20))
+        // Akşam fazında (iftar sonrası / Ramazan öncesi akşam) başlatma yok, açıksa biter.
+        XCTAssertEqual(M.action(schedule: s, placeName: place, now: date(2, 12, 21), active: nil, canStart: true), .none)
+        XCTAssertEqual(M.action(schedule: s, placeName: place, now: date(2, 7, 20), active: nil, canStart: true), .none)
+        XCTAssertEqual(M.action(schedule: s, placeName: place, now: date(2, 12, 21), active: open, canStart: true), .endAll)
+        // Orucun içinde (iftara ≤ 8 saat) başlar.
+        XCTAssertEqual(M.action(schedule: s, placeName: place, now: date(2, 12, 12), active: nil, canStart: true),
+                       .start(open))
     }
 
     // MARK: saat dilimi + fixture
