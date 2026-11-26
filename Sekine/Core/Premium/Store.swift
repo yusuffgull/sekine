@@ -66,6 +66,16 @@ enum RestoreOutcome: Equatable {
 struct VerifiedTransactionInfo: Equatable {
     let productID: String
     let isRevoked: Bool
+    /// Abonelik bitiş anı (ömürlükte nil). Geçmişteyse transaction artık erişim VERMEZ.
+    var expirationDate: Date? = nil
+
+    /// Bu transaction şu an erişim veriyor mu? İade/iptal edilmiş ya da süresi dolmuşsa
+    /// hayır — o durumda state doğrudan yazılmaz, StoreKit'ten yeniden hesaplanır.
+    func grantsAccess(now: Date = Date()) -> Bool {
+        if isRevoked { return false }
+        if let expirationDate, expirationDate <= now { return false }
+        return true
+    }
 }
 
 /// StoreKit 2 mağaza sarmalayıcısı — backend YOK, cihaz-içi entitlement.
@@ -296,15 +306,15 @@ final class Store: ObservableObject, PremiumProviding {
             // edilmiş transaction'ları zaten hiç görmez, orada tekrar kontrol anlamsız.
             let info = VerifiedTransactionInfo(
                 productID: transaction.productID,
-                isRevoked: transaction.revocationDate != nil
+                isRevoked: transaction.revocationDate != nil,
+                expirationDate: transaction.expirationDate
             )
             applyVerifiedTransactionInfo(info)
             await transaction.finish()
-            // Bir ürün revoke edildiyse başka geçerli bir entitlement (ör. ömürlük + yıllık)
-            // olabilir: körlemesine `notOwned` bırakmak yerine StoreKit'ten yeniden hesapla.
-            if info.isRevoked, Self.entitlementProductIDs.contains(info.productID) {
-                await refreshEntitlements()
-            }
+            // Revoke/süresi dolmuş: başka geçerli bir entitlement (ör. ömürlük + yıllık) olabilir
+            // ve senkron `notOwned` yazmak titreme yaratır → yazmadan StoreKit'ten yeniden
+            // hesapla, sonucu tarama yazar.
+            await recomputeIfNotGranting(info)
             await refreshIntroOfferEligibility()
         case .unverified(let transaction, let error):
             // Doğrulanamayan bir güncelleme entitlement'ı ASLA `owned`'a çevirmez ve mevcut
@@ -328,10 +338,21 @@ final class Store: ObservableObject, PremiumProviding {
     /// atılmaz), sadece kendi generation'ını artırarak o an sürmekte olan bayatlamış
     /// `refreshEntitlements()` taramalarını geçersiz kılar. `StoreEntitlementTests` bunu
     /// gerçek bir StoreKit satın alma/restore akışı tetiklemeden doğrudan çağırır.
-    func applyVerifiedTransactionInfo(_ info: VerifiedTransactionInfo) {
-        guard Self.entitlementProductIDs.contains(info.productID) else { return }
-        setPremium(!info.isRevoked)
+    ///
+    /// Erişim VERMEYEN (revoke/süresi dolmuş) transaction state'e YAZILMAZ: körlemesine
+    /// `notOwned` başka geçerli bir entitlement'ı kapatır ve titreme yaratır; çağıran
+    /// `recomputeIfNotGranting` ile yeniden taramayı bekler.
+    func applyVerifiedTransactionInfo(_ info: VerifiedTransactionInfo, now: Date = Date()) {
+        guard Self.entitlementProductIDs.contains(info.productID), info.grantsAccess(now: now) else { return }
+        setPremium(true)
         refreshGeneration += 1
+    }
+
+    /// Erişim vermeyen entitlement transaction'ında StoreKit'ten yeniden hesapla ve sonucu yaz
+    /// (ödeme kalmadıysa sonuç `notOwned`). Diğer durumlarda hiçbir şey yapmaz.
+    func recomputeIfNotGranting(_ info: VerifiedTransactionInfo, now: Date = Date()) async {
+        guard Self.entitlementProductIDs.contains(info.productID), !info.grantsAccess(now: now) else { return }
+        await refreshEntitlements()
     }
 
     /// Geçmiş satın almaları keşfetmek için StoreKit'in mevcut entitlement'larını
@@ -364,12 +385,14 @@ final class Store: ObservableObject, PremiumProviding {
         refreshGeneration += 1
         let myGeneration = refreshGeneration
         var scan = await entitlementsScanProvider()
-        // Önbelleği olmayan ilk açılışta (`.loading`) boş tarama güvenilmez olabilir
+        // Önbelleği olmayan ilk açılışta (`.loading`) veya `.owned` iken boş tarama güvenilmez olabilir
         // (özellikle Watch'ta StoreKit henüz hazır değilken): hemen `notOwned` yazıp ödeyen
         // kullanıcıyı paywall'a kilitlemek yerine state `.loading` kalır ve kısa aralıklarla
         // yeniden denenir. Gerçekten ödemeyen kullanıcı yalnızca birkaç sn gecikmeyle `notOwned` olur.
         var retries = 0
-        while entitlementState == .loading,
+        // `.owned` iken de aynı: geçici boş tarama (StoreKit hazır değil) ödeyen kullanıcıyı
+        // hemen düşürmesin; sürekli boşsa yeniden denemelerden sonra `notOwned` olur.
+        while entitlementState == .loading || entitlementState == .owned,
               !scan.foundOwnedEntitlement, !scan.sawUnverifiedEntitlement,
               retries < emptyScanMaxRetries {
             retries += 1

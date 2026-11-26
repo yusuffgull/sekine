@@ -119,14 +119,30 @@ final class PremiumGatingTests: XCTestCase {
         XCTAssertEqual(calls, 1 + store.emptyScanMaxRetries)
     }
 
-    func testEmptyScanWithKnownCacheDoesNotRetry() async {
+    func testOwnedWithTransientEmptyScanDoesNotDropImmediately() async {
+        let store = makeStore()
+        store.applyVerifiedTransactionInfo(VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false))
+        var calls = 0
+        var statesDuringScan: [EntitlementState] = []
+        store.entitlementsScanProvider = {
+            calls += 1
+            statesDuringScan.append(store.entitlementState)
+            return (foundOwnedEntitlement: calls >= 2, sawUnverifiedEntitlement: false)
+        }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .owned)
+        XCTAssertEqual(calls, 2)
+        XCTAssertEqual(statesDuringScan, [.owned, .owned], "boş tarama sırasında state düşmemeli")
+    }
+
+    func testOwnedWithPersistentlyEmptyScanEventuallyBecomesNotOwned() async {
         let store = makeStore()
         store.applyVerifiedTransactionInfo(VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false))
         var calls = 0
         store.entitlementsScanProvider = { calls += 1; return (false, false) }
         await store.refreshEntitlements()
         XCTAssertEqual(store.entitlementState, .notOwned)
-        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(calls, 1 + store.emptyScanMaxRetries)
     }
 
     private func makeStore() -> Store {

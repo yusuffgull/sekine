@@ -203,17 +203,50 @@ final class StoreEntitlementTests: XCTestCase {
         XCTAssertFalse(store.isPremium)
     }
 
-    /// Açık revocation (iade/iptal) `applyVerifiedTransactionInfo` üzerinden geldiğinde
-    /// entitlement kesin olarak `notOwned`'a döner.
-    func testRevokedTransactionClearsOwnership() {
+    /// Açık revocation (iade/iptal): senkron `notOwned` YAZILMAZ (titreme); yeniden tarama
+    /// beklenir ve ödeme kalmadıysa sonuç `notOwned` olur.
+    func testRevokedTransactionClearsOwnershipAfterRescan() async {
         store.applyVerifiedTransactionInfo(
             VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false)
         )
         XCTAssertEqual(store.entitlementState, .owned)
 
+        let revoked = VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: true)
+        store.applyVerifiedTransactionInfo(revoked)
+        XCTAssertEqual(store.entitlementState, .owned, "revoke state'i senkron düşürmemeli")
+
+        await store.recomputeIfNotGranting(revoked) // tarama: hiçbir entitlement yok
+        XCTAssertEqual(store.entitlementState, .notOwned)
+        XCTAssertFalse(store.isPremium)
+    }
+
+    /// Revoke edilen ürünün yanında başka geçerli entitlement varsa premium kalır.
+    func testRevokeKeepsPremiumWhenAnotherEntitlementRemains() async {
         store.applyVerifiedTransactionInfo(
-            VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: true)
+            VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false)
         )
+        store.entitlementsScanProvider = { (foundOwnedEntitlement: true, sawUnverifiedEntitlement: false) }
+        await store.recomputeIfNotGranting(VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: true))
+        XCTAssertEqual(store.entitlementState, .owned)
+    }
+
+    /// Süresi dolmuş abonelik transaction'ı `setPremium(true)` yazmaz; yeniden hesaplanır.
+    func testExpiredTransactionDoesNotGrantAndRecomputes() async {
+        let now = Date()
+        let expired = VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false,
+                                              expirationDate: now.addingTimeInterval(-1))
+        XCTAssertFalse(expired.grantsAccess(now: now))
+        store.applyVerifiedTransactionInfo(expired, now: now)
+        XCTAssertNotEqual(store.entitlementState, .owned, "süresi dolmuş transaction owned yazmamalı")
+
+        let active = VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false,
+                                             expirationDate: now.addingTimeInterval(3600))
+        XCTAssertTrue(active.grantsAccess(now: now))
+        store.applyVerifiedTransactionInfo(active, now: now)
+        XCTAssertEqual(store.entitlementState, .owned)
+
+        // Süresi dolmuş + tarama boş → yeniden hesap sonucu notOwned.
+        await store.recomputeIfNotGranting(expired, now: now)
         XCTAssertEqual(store.entitlementState, .notOwned)
     }
 
