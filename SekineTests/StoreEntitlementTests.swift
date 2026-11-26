@@ -48,6 +48,7 @@ final class StoreEntitlementTests: XCTestCase {
         // `AppStore.sync()` gibi süresiz askıda kalabiliyor — anında dönen sahte bir
         // sonuçla değiştirerek TÜM testleri bu hataya bağımlı olmaktan kurtarıyoruz.
         store.entitlementsScanProvider = { (foundOwnedEntitlement: false, sawUnverifiedEntitlement: false) }
+        store.emptyScanRetryDelay = .zero
     }
 
     override func tearDownWithError() throws {

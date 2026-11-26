@@ -88,11 +88,14 @@ final class Store: ObservableObject, PremiumProviding {
         "com.sekineapp.sekine.tip.large"
     ]
 
-    private static let cacheKey = "settings.isPremium"
+    private static let cacheKey = PremiumCache.key
 
     @Published private(set) var premiumProduct: Product?
     @Published private(set) var yearlyProduct: Product?
-    @Published private(set) var yearlyIntroOfferIsEligible = false
+    /// Yıllık ürünün ÜCRETSİZ DENEME metni ("7 gün ücretsiz deneme"). `nil` = deneme yok, kullanıcı
+    /// uygun değil VEYA uygunluk henüz bilinmiyor (sorgu sürerken de `nil` — eski değer asla
+    /// kullanılmaz; bkz. `refreshIntroOfferEligibility()`). Paywall yalnızca doluyken deneme yazar.
+    @Published private(set) var yearlyTrialLabel: String?
     @Published private(set) var tipProducts: [Product] = []
     @Published private(set) var entitlementState: EntitlementState
     /// Cold-launch anında App Group önbelleğinde HERHANGİ bir değer (true ya da false)
@@ -173,6 +176,8 @@ final class Store: ObservableObject, PremiumProviding {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-uiTestForcePremium") {
             entitlementState = .owned
+            // UI testleri de aynı kapıdan (App Group önbelleği) geçer: Premium tema/ses okuma yolları.
+            (UserDefaults(suiteName: AppGroup.identifier) ?? .standard).set(true, forKey: Self.cacheKey)
             hadAnyCachedEntitlementAtLaunch = true
             hadCachedOwnedEntitlementAtLaunch = true
             return
@@ -215,12 +220,6 @@ final class Store: ObservableObject, PremiumProviding {
             )
             premiumProduct = products.first { $0.id == Self.lifetimeID }
             yearlyProduct = products.first { $0.id == Self.yearlyID }
-            if let subscription = yearlyProduct?.subscription,
-               subscription.introductoryOffer != nil {
-                yearlyIntroOfferIsEligible = await subscription.isEligibleForIntroOffer
-            } else {
-                yearlyIntroOfferIsEligible = false
-            }
             // Bağış ürünlerini fiyata göre sırala.
             tipProducts = products
                 .filter { Self.tipIDs.contains($0.id) }
@@ -228,6 +227,45 @@ final class Store: ObservableObject, PremiumProviding {
         } catch {
             purchaseError = "Ürünler yüklenemedi. İnternet bağlantınızı kontrol edin."
         }
+        await refreshIntroOfferEligibility()
+    }
+
+    /// Her çağrıda artar; yalnızca EN SON başlatılan uygunluk sorgusu sonucunu yazar.
+    private var introOfferGeneration = 0
+
+    /// Yıllık ürün için deneme uygunluğunu yeniden sorgular (paywall açılışı, satın alma,
+    /// restore, `Transaction.updates` sonrası). Sorgu sürerken önceki sonuç KULLANILMAZ:
+    /// önce `nil` yazılır (bilinmiyor = deneme yazma), sonuç gelince doldurulur.
+    func refreshIntroOfferEligibility() async {
+        introOfferGeneration += 1
+        let generation = introOfferGeneration
+        yearlyTrialLabel = nil
+        guard let subscription = yearlyProduct?.subscription,
+              let offer = subscription.introductoryOffer else { return }
+        let eligible = await subscription.isEligibleForIntroOffer
+        guard generation == introOfferGeneration else { return }
+        yearlyTrialLabel = Self.trialLabel(
+            isEligible: eligible,
+            isFreeTrial: offer.paymentMode == .freeTrial,
+            periodValue: offer.period.value,
+            periodUnit: offer.period.unit)
+    }
+
+    /// Deneme metni (saf, testli): yalnızca uygun kullanıcıya VE teklif gerçekten ücretsiz
+    /// deneme ise ("7 gün ücretsiz deneme"); indirimli/ön ödemeli tanıtım teklifi deneme DEĞİL.
+    nonisolated static func trialLabel(
+        isEligible: Bool, isFreeTrial: Bool, periodValue: Int, periodUnit: Product.SubscriptionPeriod.Unit
+    ) -> String? {
+        guard isEligible, isFreeTrial, periodValue > 0 else { return nil }
+        let unitName: String
+        switch periodUnit {
+        case .day: unitName = "gün"
+        case .week: unitName = "hafta"
+        case .month: unitName = "ay"
+        case .year: unitName = "yıl"
+        @unknown default: return nil
+        }
+        return "\(periodValue) \(unitName) ücretsiz deneme"
     }
 
     /// `isPremium` + App Group önbelleğini TEK yerde, atomik olarak yazar.
@@ -247,6 +285,7 @@ final class Store: ObservableObject, PremiumProviding {
             VerifiedTransactionInfo(productID: transaction.productID, isRevoked: false)
         )
         await transaction.finish()
+        await refreshIntroOfferEligibility()
     }
 
     private func handleTransactionUpdate(_ update: VerificationResult<Transaction>) async {
@@ -255,13 +294,18 @@ final class Store: ObservableObject, PremiumProviding {
             // Açık iade/iptal `revocationDate` ile burada, `Transaction.updates`'te
             // yakalanır — `currentEntitlements` taraması (refreshEntitlements) revoke
             // edilmiş transaction'ları zaten hiç görmez, orada tekrar kontrol anlamsız.
-            applyVerifiedTransactionInfo(
-                VerifiedTransactionInfo(
-                    productID: transaction.productID,
-                    isRevoked: transaction.revocationDate != nil
-                )
+            let info = VerifiedTransactionInfo(
+                productID: transaction.productID,
+                isRevoked: transaction.revocationDate != nil
             )
+            applyVerifiedTransactionInfo(info)
             await transaction.finish()
+            // Bir ürün revoke edildiyse başka geçerli bir entitlement (ör. ömürlük + yıllık)
+            // olabilir: körlemesine `notOwned` bırakmak yerine StoreKit'ten yeniden hesapla.
+            if info.isRevoked, Self.entitlementProductIDs.contains(info.productID) {
+                await refreshEntitlements()
+            }
+            await refreshIntroOfferEligibility()
         case .unverified(let transaction, let error):
             // Doğrulanamayan bir güncelleme entitlement'ı ASLA `owned`'a çevirmez ve mevcut
             // `owned`'ı bozmaz; ama sahip DEĞİLKEN "belirsiz" olarak işaretlenir (bkz.
@@ -312,10 +356,27 @@ final class Store: ObservableObject, PremiumProviding {
     /// `refreshGeneration == generation` kontrolü yalnızca "benden SONRA kimse (bir başka
     /// refresh ya da verified bir purchase/update) generation'ı ilerletmedi mi" sorusuna
     /// gerçekten cevap versin.
+    /// Önbelleksiz ilk taramada boş sonuç için yeniden deneme sayısı/aralığı (test seam'i).
+    var emptyScanMaxRetries = 3
+    var emptyScanRetryDelay: Duration = .seconds(2)
+
     func refreshEntitlements() async {
         refreshGeneration += 1
         let myGeneration = refreshGeneration
-        let scan = await entitlementsScanProvider()
+        var scan = await entitlementsScanProvider()
+        // Önbelleği olmayan ilk açılışta (`.loading`) boş tarama güvenilmez olabilir
+        // (özellikle Watch'ta StoreKit henüz hazır değilken): hemen `notOwned` yazıp ödeyen
+        // kullanıcıyı paywall'a kilitlemek yerine state `.loading` kalır ve kısa aralıklarla
+        // yeniden denenir. Gerçekten ödemeyen kullanıcı yalnızca birkaç sn gecikmeyle `notOwned` olur.
+        var retries = 0
+        while entitlementState == .loading,
+              !scan.foundOwnedEntitlement, !scan.sawUnverifiedEntitlement,
+              retries < emptyScanMaxRetries {
+            retries += 1
+            try? await Task.sleep(for: emptyScanRetryDelay)
+            guard refreshGeneration == myGeneration else { return }
+            scan = await entitlementsScanProvider()
+        }
         applyRefreshResult(
             foundOwnedEntitlement: scan.foundOwnedEntitlement,
             sawUnverifiedEntitlement: scan.sawUnverifiedEntitlement,
@@ -476,6 +537,7 @@ final class Store: ObservableObject, PremiumProviding {
             // için tarama öncesi durumu yakala (bkz. `RestoreOutcome.alreadyOwned`).
             let priorState = entitlementState
             await refreshEntitlements()
+            await refreshIntroOfferEligibility()
             switch entitlementState {
             case .owned:
                 return (priorState == .owned) ? .alreadyOwned : .restored

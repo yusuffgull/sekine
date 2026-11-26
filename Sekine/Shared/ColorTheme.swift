@@ -52,9 +52,16 @@ enum ColorTheme: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Premium kapısı uygulanmış etkin tema: Premium değilse (abonelik bitti/iade) kayıtlı
+    /// Premium tema yok sayılıp ücretsiz varsayılana düşülür. Kayıtlı seçim SİLİNMEZ —
+    /// tekrar Premium olunca geri gelir.
+    static func effective(_ stored: ColorTheme, isPremium: Bool) -> ColorTheme {
+        (stored.isPremium && !isPremium) ? .zumrut : stored
+    }
+
     static var current: ColorTheme {
-        let raw = (UserDefaults(suiteName: AppGroup.identifier) ?? .standard)
-            .string(forKey: "settings.colorTheme") ?? ""
-        return ColorTheme(rawValue: raw) ?? .zumrut
+        let defaults = PremiumCache.defaults
+        let raw = defaults.string(forKey: "settings.colorTheme") ?? ""
+        return effective(ColorTheme(rawValue: raw) ?? .zumrut, isPremium: defaults.bool(forKey: PremiumCache.key))
     }
 }

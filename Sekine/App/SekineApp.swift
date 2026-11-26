@@ -53,10 +53,15 @@ struct SekineApp: App {
                 .task { await bootstrap() }
                 .onReceive(NotificationCenter.default.publisher(for: .iftarLiveActivityPreferenceChanged)) { _ in syncLiveActivity() }
         }
+        // Premium durumu değişince (bitti/iade/satın alma) bildirim sesleri yeni kapıyla yeniden zamanlanır.
+        .onChange(of: iap.isPremium) { _, _ in Task { await bootstrap() } }
         // İlk açılışta plan bootstrap'tan SONRA yüklenebilir: plan gelince de senkronla.
         .onChange(of: store.schedule?.fetchedAt) { _, _ in syncLiveActivity() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                // Abonelik sessizce bitebilir (StoreKit event göndermez): entitlement taraması
+                // yalnızca Store.init()'te değil, uygulama her öne geldiğinde de çalışır.
+                Task { await iap.refreshEntitlements() }
                 Task {
                     await bootstrap()
                     syncLiveActivity()

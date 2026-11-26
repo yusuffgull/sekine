@@ -1,0 +1,146 @@
+import XCTest
+import StoreKit
+import UserNotifications
+@testable import Sekine
+
+/// Premium kapısı: Premium kapanınca kayıtlı Premium tema/ses yok sayılır (ayar silinmez),
+/// deneme metni offer verisinden üretilir, Store'un yeniden deneme/uygunluk davranışı.
+@MainActor
+final class PremiumGatingTests: XCTestCase {
+
+    // MARK: - Tema / ses
+
+    func testPremiumThemeFallsBackWhenNotPremium() {
+        XCTAssertEqual(ColorTheme.effective(.visne, isPremium: false), .zumrut)
+        XCTAssertEqual(ColorTheme.effective(.visne, isPremium: true), .visne)
+        XCTAssertEqual(ColorTheme.effective(.zumrut, isPremium: false), .zumrut)
+    }
+
+    func testPremiumSoundFallsBackWhenNotPremium() {
+        XCTAssertEqual(NotificationSound.ezan.effective(isPremium: false), .default)
+        XCTAssertEqual(NotificationSound.ezan.effective(isPremium: true), .ezan)
+        XCTAssertEqual(NotificationSound.chime.effective(isPremium: false), .chime)
+    }
+
+    private func config(sound: NotificationSound,
+                        perPrayer: [Prayer: NotificationSound] = [:]) -> SchedulerConfig {
+        SchedulerConfig(
+            enabledPrayers: Set(Prayer.ordered.filter(\.isNotifiable)),
+            sound: sound, perPrayerSounds: perPrayer, silent: false, preReminderMinutes: 0,
+            breakThroughFocus: false, fridayReminder: false, fridayReminderHour: 9,
+            specialDayGreetings: false, dailyVerse: false, dailyVerseHour: 8)
+    }
+
+    func testSchedulerConfigGatingDropsPremiumSoundsOnlyWhenFree() {
+        let c = config(sound: .ezan, perPrayer: [.fajr: .chime])
+        let free = c.gated(isPremium: false)
+        XCTAssertEqual(free.sound, .default)
+        XCTAssertTrue(free.perPrayerSounds.isEmpty)
+        let paid = c.gated(isPremium: true)
+        XCTAssertEqual(paid.sound, .ezan)
+        XCTAssertEqual(paid.perPrayerSounds[.fajr], .chime)
+    }
+
+    /// Scheduler gerçekten kapıdan geçiriyor: ücretsizken `.ezan` seçili config'in içeriği
+    /// `.default` config'inkiyle aynı, Premium iken farklı.
+    func testSchedulerAppliesPremiumGate() async throws {
+        func fingerprints(_ c: SchedulerConfig, premium: Bool) async -> Set<String> {
+            let center = SoundMockCenter()
+            let scheduler = RollingScheduler(center: center, isPremiumProvider: { premium })
+            await scheduler.reschedule(from: Self.schedule(), config: c)
+            return Set(center.added.compactMap { $0.content.userInfo["fingerprint"] as? String })
+        }
+        let free = await fingerprints(config(sound: .ezan), premium: false)
+        let baseline = await fingerprints(config(sound: .default), premium: false)
+        let paid = await fingerprints(config(sound: .ezan), premium: true)
+        XCTAssertFalse(free.isEmpty)
+        XCTAssertEqual(free, baseline)
+        XCTAssertNotEqual(free, paid)
+    }
+
+    private static func schedule() -> PrayerSchedule {
+        let tz = TimeZone(identifier: "Europe/Istanbul")!
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let start = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date()))!
+        let times = Prayer.ordered.enumerated().map { i, p in
+            PrayerTime(prayer: p, date: cal.date(byAdding: .hour, value: 5 + i * 3, to: start)!)
+        }
+        return PrayerSchedule(placeName: "T", latitude: nil, longitude: nil,
+                              timeZoneIdentifier: tz.identifier, source: "local-adhan",
+                              fetchedAt: Date(), days: [PrayerDay(dayStart: start, times: times)])
+    }
+
+    // MARK: - Deneme metni
+
+    func testTrialLabelFromOfferData() {
+        XCTAssertEqual(Store.trialLabel(isEligible: true, isFreeTrial: true, periodValue: 7, periodUnit: .day),
+                       "7 gün ücretsiz deneme")
+        XCTAssertEqual(Store.trialLabel(isEligible: true, isFreeTrial: true, periodValue: 1, periodUnit: .week),
+                       "1 hafta ücretsiz deneme")
+        XCTAssertEqual(Store.trialLabel(isEligible: true, isFreeTrial: true, periodValue: 1, periodUnit: .month),
+                       "1 ay ücretsiz deneme")
+    }
+
+    func testTrialLabelNilWhenNotEligibleOrNotFreeTrial() {
+        XCTAssertNil(Store.trialLabel(isEligible: false, isFreeTrial: true, periodValue: 7, periodUnit: .day))
+        XCTAssertNil(Store.trialLabel(isEligible: true, isFreeTrial: false, periodValue: 7, periodUnit: .day))
+        XCTAssertNil(Store.trialLabel(isEligible: true, isFreeTrial: true, periodValue: 0, periodUnit: .day))
+    }
+
+    /// Ürün yokken (uygunluk bilinmiyor) etiket nil kalır — eski değer taşınmaz.
+    func testIntroEligibilityRefreshWithoutProductLeavesNoTrial() async {
+        let store = makeStore()
+        await store.refreshIntroOfferEligibility()
+        XCTAssertNil(store.yearlyTrialLabel)
+    }
+
+    // MARK: - Watch/ilk açılış: boş tarama hemen notOwned yazmaz
+
+    func testEmptyFirstScanRetriesBeforeDecidingNotOwned() async {
+        let store = makeStore()
+        XCTAssertEqual(store.entitlementState, .loading)
+        var calls = 0
+        store.entitlementsScanProvider = {
+            calls += 1
+            return (foundOwnedEntitlement: calls >= 3, sawUnverifiedEntitlement: false)
+        }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .owned)
+        XCTAssertEqual(calls, 3)
+    }
+
+    func testPersistentlyEmptyFirstScanEventuallyBecomesNotOwned() async {
+        let store = makeStore()
+        var calls = 0
+        store.entitlementsScanProvider = { calls += 1; return (false, false) }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .notOwned)
+        XCTAssertEqual(calls, 1 + store.emptyScanMaxRetries)
+    }
+
+    func testEmptyScanWithKnownCacheDoesNotRetry() async {
+        let store = makeStore()
+        store.applyVerifiedTransactionInfo(VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false))
+        var calls = 0
+        store.entitlementsScanProvider = { calls += 1; return (false, false) }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .notOwned)
+        XCTAssertEqual(calls, 1)
+    }
+
+    private func makeStore() -> Store {
+        (UserDefaults(suiteName: AppGroup.identifier) ?? .standard).removeObject(forKey: PremiumCache.key)
+        let store = Store()
+        store.entitlementsScanProvider = { (false, false) }
+        store.emptyScanRetryDelay = .zero
+        return store
+    }
+}
+
+private final class SoundMockCenter: NotificationScheduling, @unchecked Sendable {
+    private(set) var added: [UNNotificationRequest] = []
+    func pendingNotificationRequests() async -> [UNNotificationRequest] { [] }
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {}
+    func add(_ request: UNNotificationRequest) async throws { added.append(request) }
+}
