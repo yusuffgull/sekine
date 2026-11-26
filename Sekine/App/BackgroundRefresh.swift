@@ -65,6 +65,7 @@ enum BackgroundRefresh {
 
         let work = Task {
             let result = await rescheduleFromCache(token: token)
+            await syncLiveActivityFromCache()
             // `deferred`/`failed` varken OS'a "success:true" DEMEYİZ — kısmi/tekrar
             // deneme sinyali böylece iOS'un kendi retry/backoff davranışına yansır.
             task.setTaskCompleted(success: result.isFullSuccess)
@@ -84,6 +85,14 @@ enum BackgroundRefresh {
             // spawn etmez (önceki token sızıntısı riskinin kaynağı buydu).
             Task { await scheduler?.markExpired(token) }
         }
+    }
+
+    /// Açık iftar Live Activity'sini günceller/bitirir; ASLA başlatmaz. Önbellek yoksa da
+    /// (schedule nil → endAll) açık aktiviteler bitirilir.
+    static func syncLiveActivityFromCache() async {
+        let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
+        let enabled = defaults.object(forKey: "settings.iftarLiveActivity") as? Bool ?? true
+        await IftarLiveActivityManager.syncBackground(schedule: PrayerCache.load(), enabled: enabled)
     }
 
     /// Cache + kayıtlı ayarlarla bildirimleri yeniden zamanlar (network yok).
