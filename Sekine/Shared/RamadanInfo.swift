@@ -178,6 +178,11 @@ enum UITestClock {
 /// 1 Şevval = 10 Mar), nohicri (hicri alanlar nil), notomorrow (plan 8 Mar'da biter),
 /// gap (7 Şub'ın ertesi günü 8 Şub planda yok, 9 Şub'dan devam eder).
 /// Kullanım: `-uiTestRamadanFixture standard -uiTestNow 2027-02-07T20:00:00+03:00`.
+///
+/// SINIR (bilinçli): bu argümanlar yalnızca ANA UYGULAMA sürecine verilir; widget/Live Activity
+/// uzantı süreçleri launch argümanı almaz. Fixture bu yüzden planı paylaşılan önbelleğe yazarak
+/// widget'a ulaştırır; `-uiTestNow` ise widget'ta GEÇERLİ değildir (widget gerçek saati kullanır).
+/// Tümü DEBUG'a özgüdür, release'te etkisizdir.
 enum RamadanFixture {
     static var scenario: String? {
         let args = ProcessInfo.processInfo.arguments

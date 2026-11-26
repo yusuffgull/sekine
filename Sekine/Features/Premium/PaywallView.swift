@@ -173,8 +173,8 @@ struct PaywallView: View {
             // otomatik yenilenme, deneme süresi) açıkça görünmesini şart koşar (Guideline 3.1.2).
             if store.yearlyProduct != nil {
                 Text(store.yearlyTrialLabel != nil
-                     ? "Yıllık abonelik \(store.yearlyTrialLabel ?? "") sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
-                     : "Yıllık abonelik \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler.")
+                     ? "Yıllık abonelik \(store.yearlyTrialLabel ?? "") sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl; ödeme, satın alma onayında Apple ID hesabınızdan alınır; mevcut dönemin bitiminden en az 24 saat önce iptal edilmezse abonelik otomatik yenilenir. Aboneliği istediğiniz zaman App Store hesap ayarlarından yönetebilir veya iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
+                     : "Yıllık abonelik \(store.yearlyProduct?.displayPrice ?? "")/yıl; ödeme, satın alma onayında Apple ID hesabınızdan alınır; mevcut dönemin bitiminden en az 24 saat önce iptal edilmezse abonelik otomatik yenilenir. Aboneliği istediğiniz zaman App Store hesap ayarlarından yönetebilir veya iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)

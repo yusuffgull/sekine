@@ -209,7 +209,11 @@ struct SettingsView: View {
             }
 
             Picker("Bildirim Sesi", selection: Binding(
-                get: { settings.notificationSound },
+                // Premium değilken picker UYGULANAN etkin sesi gösterir; kayıtlı seçim silinmez.
+                get: {
+                    NotificationSound(rawValue: settings.notificationSound)?
+                        .effective(isPremium: iap.isPremium).rawValue ?? settings.notificationSound
+                },
                 set: { newValue in
                     // Premium ses ve kullanıcı premium değilse → paywall, seçimi uygulama.
                     if let sound = NotificationSound(rawValue: newValue),
@@ -419,7 +423,8 @@ struct SettingsView: View {
                 ForEach(AppTheme.allCases) { Text($0.displayName).tag($0) }
             }
             Picker("Renk Teması", selection: Binding(
-                get: { settings.colorTheme },
+                // Premium değilken picker UYGULANAN etkin temayı gösterir; kayıtlı seçim silinmez.
+                get: { ColorTheme.effective(settings.colorTheme, isPremium: iap.isPremium) },
                 set: { newValue in
                     if newValue.isPremium, !iap.isPremium {
                         showPaywall = true
