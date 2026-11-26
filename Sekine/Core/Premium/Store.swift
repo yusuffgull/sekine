@@ -34,6 +34,9 @@ enum RestoreOutcome: Equatable {
     case networkError
     case verificationFailed
     case indeterminate
+    /// Entitlement taraması zaman aşımına uğradı: durum BİLİNMİYOR. "Satın alma yok" demek
+    /// ödeyen kullanıcıya yanlış olurdu; bu yüzden `.noPurchasesFound`'dan ayrı.
+    case storeUnreachable
     case other(String)
 
     /// Kullanıcıya gösterilecek metin. `nil` ise mesaj gösterilmez (başarı ya da sessiz iptal).
@@ -51,6 +54,8 @@ enum RestoreOutcome: Equatable {
             return "Satın alma doğrulanamadı. Lütfen daha sonra tekrar deneyin."
         case .indeterminate:
             return "Satın alma doğrulanıyor, lütfen birazdan tekrar deneyin."
+        case .storeUnreachable:
+            return "App Store'a şu an ulaşılamadı, lütfen tekrar deneyin."
         case .other:
             return "Geri yükleme başarısız oldu."
         }
@@ -427,12 +432,15 @@ final class Store: ObservableObject, PremiumProviding {
         }
     }
 
-    func refreshEntitlements() async {
+    /// Dönüş: tarama zaman aşımına uğramadan tamamlandı mı? `false` = sonuç bilinmiyor,
+    /// durum değiştirilmedi (restore bunu "satın alma yok" diye yorumlamamalı).
+    @discardableResult
+    func refreshEntitlements() async -> Bool {
         refreshGeneration += 1
         let myGeneration = refreshGeneration
         guard var scan = await scanWithTimeout() else {
             print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
-            return
+            return false
         }
         // Önbelleği olmayan ilk açılışta (`.loading`) veya `.owned` iken boş tarama güvenilmez olabilir
         // (özellikle Watch'ta StoreKit henüz hazır değilken): hemen `notOwned` yazıp ödeyen
@@ -446,10 +454,10 @@ final class Store: ObservableObject, PremiumProviding {
               retries < emptyScanMaxRetries {
             retries += 1
             try? await Task.sleep(for: emptyScanRetryDelay)
-            guard refreshGeneration == myGeneration else { return }
+            guard refreshGeneration == myGeneration else { return true }
             guard let retried = await scanWithTimeout() else {
                 print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
-                return
+                return false
             }
             scan = retried
         }
@@ -458,6 +466,7 @@ final class Store: ObservableObject, PremiumProviding {
             sawUnverifiedEntitlement: scan.sawUnverifiedEntitlement,
             generation: myGeneration
         )
+        return true
     }
 
     /// `refreshEntitlements()`'ın (potansiyel olarak uzun süren `await` içeren) taraması
@@ -612,8 +621,11 @@ final class Store: ObservableObject, PremiumProviding {
             // Restore'un GERÇEKTEN yeni bir şey doğrulayıp doğrulamadığını ayırt edebilmek
             // için tarama öncesi durumu yakala (bkz. `RestoreOutcome.alreadyOwned`).
             let priorState = entitlementState
-            await refreshEntitlements()
+            let scanCompleted = await refreshEntitlements()
             await refreshIntroOfferEligibility()
+            // Tarama zaman aşımına uğradıysa durum eski kalmıştır; owned değilse "satın alma
+            // yok" demek ödeyen kullanıcıyı yanıltır → belirsiz/ulaşılamadı de.
+            if !scanCompleted, entitlementState != .owned { return .storeUnreachable }
             switch entitlementState {
             case .owned:
                 return (priorState == .owned) ? .alreadyOwned : .restored

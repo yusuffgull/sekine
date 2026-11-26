@@ -152,11 +152,11 @@ final class StoreEntitlementTests: XCTestCase {
             }
         }
 
-        async let first: Void = store.refreshEntitlements()
+        async let first: Bool = store.refreshEntitlements()
         // İlk refresh'in generation'ını alıp scanProvider içinde askıya girmesini garanti et.
         while callCount < 1 { await Task.yield() }
 
-        async let second: Void = store.refreshEntitlements()
+        async let second: Bool = store.refreshEntitlements()
         // İkinci refresh kendi generation'ını alıp taramasını tamamlayıp state'i "owned"
         // yazana kadar bekle.
         while store.entitlementState != .owned { await Task.yield() }
@@ -401,6 +401,20 @@ final class StoreEntitlementTests: XCTestCase {
         }
         await store.refreshEntitlements()
         XCTAssertEqual(store.entitlementState, .owned, "Zaman aşımında durum değişmemeli")
+    }
+
+    /// F3: restore sırasında tarama zaman aşımına uğrarsa "satın alma yok" DENMEZ.
+    func testRestoreWithHungScanReportsStoreUnreachableNotNoPurchases() async {
+        store.syncProvider = { }
+        store.entitlementsScanTimeout = .milliseconds(100)
+        store.entitlementsScanProvider = {
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        let outcome = await store.restore()
+        XCTAssertEqual(outcome, .storeUnreachable)
+        XCTAssertNotEqual(outcome, .noPurchasesFound)
+        XCTAssertEqual(outcome.userFacingMessage, "App Store'a şu an ulaşılamadı, lütfen tekrar deneyin.")
     }
 
     func testHungScanOnLoadingStateStaysLoading() async {
