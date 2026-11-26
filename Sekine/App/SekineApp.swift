@@ -31,6 +31,9 @@ struct SekineApp: App {
     /// atamak, `AppDelegate.application(_:didFinishLaunchingWithOptions:)` içinde
     /// `BackgroundRefresh.register(scheduler:)` çağrılmadan ÖNCE garantili olarak tamamlanır.
     init() {
+        #if DEBUG
+        RamadanFixture.installIfRequested()   // store init'inden ÖNCE: önbelleği okusun
+        #endif
         let scheduler = RollingScheduler()
         _store = StateObject(wrappedValue: PrayerTimeStore(scheduler: scheduler))
         appDelegate.scheduler = scheduler
