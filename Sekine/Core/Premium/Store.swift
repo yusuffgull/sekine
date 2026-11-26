@@ -78,6 +78,14 @@ struct VerifiedTransactionInfo: Equatable {
     }
 }
 
+extension VerifiedTransactionInfo {
+    /// Hem satın alma hem `Transaction.updates` yolu bu kurucuyla özet çıkarır; böylece
+    /// `grantsAccess(now:)` iki yolda da aynı alanlara (revocation + expiration) bakar.
+    init(productID: String, revocationDate: Date?, expirationDate: Date?) {
+        self.init(productID: productID, isRevoked: revocationDate != nil, expirationDate: expirationDate)
+    }
+}
+
 /// StoreKit 2 mağaza sarmalayıcısı — backend YOK, cihaz-içi entitlement.
 /// Ömürlük "Premium" (non-consumable) + bağış (consumable) ürünlerini yönetir.
 ///
@@ -207,10 +215,13 @@ final class Store: ObservableObject, PremiumProviding {
         }
 
         // Uygulama açıkken gelen (başka cihaz/aile paylaşımı/iade) işlemleri dinle.
+        // Döngü ASLA yeniden taramayı beklemez: işleyici yalnızca senkron entitlement yazımını
+        // yapıp devam işini (finish/yeniden tarama) ayrı Task'a bırakır; asılı bir tarama
+        // sonraki olayları bloke edemez (bayat sonuçları generation sayacı zaten eler).
         updatesTask = Task { [weak self] in
             for await update in Transaction.updates {
                 guard let self else { continue }
-                await self.handleTransactionUpdate(update)
+                self.handleTransactionUpdate(update)
             }
         }
         Task {
@@ -291,14 +302,19 @@ final class Store: ObservableObject, PremiumProviding {
     /// (Apple'ın önerdiği sıra: önce içerik/erişim teslimi, sonra finish). Bağış
     /// (consumable) transaction'ları entitlement mantığına hiç girmez, sadece finish edilir.
     func handleVerifiedTransaction(_ transaction: Transaction) async {
-        applyVerifiedTransactionInfo(
-            VerifiedTransactionInfo(productID: transaction.productID, isRevoked: false)
-        )
+        // Satın alma yolu da `Transaction.updates` ile AYNI özeti kurar (expiration + revocation).
+        let info = VerifiedTransactionInfo(
+            productID: transaction.productID,
+            revocationDate: transaction.revocationDate,
+            expirationDate: transaction.expirationDate)
+        applyVerifiedTransactionInfo(info)
         await transaction.finish()
+        await recomputeIfNotGranting(info)
         await refreshIntroOfferEligibility()
     }
 
-    private func handleTransactionUpdate(_ update: VerificationResult<Transaction>) async {
+    @discardableResult
+    private func handleTransactionUpdate(_ update: VerificationResult<Transaction>) -> Task<Void, Never>? {
         switch update {
         case .verified(let transaction):
             // Açık iade/iptal `revocationDate` ile burada, `Transaction.updates`'te
@@ -306,22 +322,32 @@ final class Store: ObservableObject, PremiumProviding {
             // edilmiş transaction'ları zaten hiç görmez, orada tekrar kontrol anlamsız.
             let info = VerifiedTransactionInfo(
                 productID: transaction.productID,
-                isRevoked: transaction.revocationDate != nil,
-                expirationDate: transaction.expirationDate
-            )
-            applyVerifiedTransactionInfo(info)
-            await transaction.finish()
-            // Revoke/süresi dolmuş: başka geçerli bir entitlement (ör. ömürlük + yıllık) olabilir
-            // ve senkron `notOwned` yazmak titreme yaratır → yazmadan StoreKit'ten yeniden
-            // hesapla, sonucu tarama yazar.
-            await recomputeIfNotGranting(info)
-            await refreshIntroOfferEligibility()
+                revocationDate: transaction.revocationDate,
+                expirationDate: transaction.expirationDate)
+            return handleUpdateInfo(info, finish: { await transaction.finish() })
         case .unverified(let transaction, let error):
             // Doğrulanamayan bir güncelleme entitlement'ı ASLA `owned`'a çevirmez ve mevcut
             // `owned`'ı bozmaz; ama sahip DEĞİLKEN "belirsiz" olarak işaretlenir (bkz.
             // `EntitlementState.indeterminate` sözleşmesi, bilinen risk #6).
             print("Store: Transaction.updates doğrulanamadı: \(error)")
             applyUnverifiedUpdate(productID: transaction.productID)
+            return nil
+        }
+    }
+
+    /// Doğrulanmış bir update'in StoreKit'ten bağımsız çekirdeği (testli): entitlement'ı
+    /// SENKRON yazar, sonra finish/yeniden tarama/uygunluk işini ayrı bir Task'a bırakıp
+    /// hemen döner — `Transaction.updates` döngüsü asılı bir taramayı beklemez.
+    @discardableResult
+    func handleUpdateInfo(_ info: VerifiedTransactionInfo, finish: @escaping () async -> Void) -> Task<Void, Never> {
+        applyVerifiedTransactionInfo(info)
+        return Task { [weak self] in
+            await finish()
+            // Revoke/süresi dolmuş: başka geçerli bir entitlement (ör. ömürlük + yıllık) olabilir
+            // ve senkron `notOwned` yazmak titreme yaratır → yazmadan StoreKit'ten yeniden
+            // hesapla, sonucu tarama yazar.
+            await self?.recomputeIfNotGranting(info)
+            await self?.refreshIntroOfferEligibility()
         }
     }
 
@@ -381,10 +407,33 @@ final class Store: ObservableObject, PremiumProviding {
     var emptyScanMaxRetries = 3
     var emptyScanRetryDelay: Duration = .seconds(2)
 
+    /// Tek bir `entitlementsScanProvider` taramasının azami süresi (test seam'i). Aşılırsa
+    /// tarama sonucu YOK sayılır: ne `notOwned` ne `owned` yazılır, mevcut durum korunur.
+    var entitlementsScanTimeout: Duration = .seconds(20)
+
+    /// Taramayı zaman aşımıyla çalıştırır; zaman aşımında `nil`. Sağlayıcı iptale
+    /// duyarsız asılsa bile (StoreKit daemon'ı yok/yanıtsız) çağıran bloke olmaz: sonuç
+    /// ilk biten taraftan alınır, geç gelen yok sayılır.
+    private func scanWithTimeout() async -> (foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool)? {
+        let provider = entitlementsScanProvider
+        let timeout = entitlementsScanTimeout
+        return await withCheckedContinuation { continuation in
+            let gate = ScanGate(continuation)
+            let scanTask = Task { gate.finish(await provider()) }
+            Task {
+                try? await Task.sleep(for: timeout)
+                if gate.finish(nil) { scanTask.cancel() }
+            }
+        }
+    }
+
     func refreshEntitlements() async {
         refreshGeneration += 1
         let myGeneration = refreshGeneration
-        var scan = await entitlementsScanProvider()
+        guard var scan = await scanWithTimeout() else {
+            print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
+            return
+        }
         // Önbelleği olmayan ilk açılışta (`.loading`) veya `.owned` iken boş tarama güvenilmez olabilir
         // (özellikle Watch'ta StoreKit henüz hazır değilken): hemen `notOwned` yazıp ödeyen
         // kullanıcıyı paywall'a kilitlemek yerine state `.loading` kalır ve kısa aralıklarla
@@ -398,7 +447,11 @@ final class Store: ObservableObject, PremiumProviding {
             retries += 1
             try? await Task.sleep(for: emptyScanRetryDelay)
             guard refreshGeneration == myGeneration else { return }
-            scan = await entitlementsScanProvider()
+            guard let retried = await scanWithTimeout() else {
+                print("Store: entitlement taraması zaman aşımına uğradı; durum değiştirilmedi.")
+                return
+            }
+            scan = retried
         }
         applyRefreshResult(
             foundOwnedEntitlement: scan.foundOwnedEntitlement,
@@ -637,6 +690,28 @@ private final class OnceGate: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         if claimed { return false }
         claimed = true
+        return true
+    }
+}
+
+/// `scanWithTimeout()` için tek-sefer sürdürme kapısı: tarama ile zaman aşımı yarışır,
+/// yalnızca İLK gelen continuation'ı sürdürür (çift resume çökmesini önler).
+private final class ScanGate: @unchecked Sendable {
+    typealias Result = (foundOwnedEntitlement: Bool, sawUnverifiedEntitlement: Bool)?
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Result, Never>?
+
+    init(_ continuation: CheckedContinuation<Result, Never>) { self.continuation = continuation }
+
+    /// İlk çağrıysa continuation'ı sürdürür ve true döner.
+    @discardableResult
+    func finish(_ value: Result) -> Bool {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        lock.unlock()
+        guard let c else { return false }
+        c.resume(returning: value)
         return true
     }
 }

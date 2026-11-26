@@ -386,4 +386,63 @@ final class StoreEntitlementTests: XCTestCase {
             XCTFail("bilinmeyen hata .other'a düşmeli, geldi: \(outcome)")
         }
     }
+
+    // MARK: - Tarama zaman aşımı / updates döngüsü bloke olmaz / purchase yolu özeti
+
+    /// Asılan tarama: refresh zaman aşımıyla döner ve durumu DEĞİŞTİRMEZ (ne owned ne notOwned).
+    func testHungScanTimesOutAndLeavesStateUntouched() async {
+        store.applyVerifiedTransactionInfo(VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: false))
+        XCTAssertEqual(store.entitlementState, .owned)
+        store.entitlementsScanTimeout = .milliseconds(100)
+        store.entitlementsScanProvider = {
+            // İptale duyarsız asılma: yalnızca çok uzun uyku (zaman aşımı kazanmalı).
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .owned, "Zaman aşımında durum değişmemeli")
+    }
+
+    func testHungScanOnLoadingStateStaysLoading() async {
+        XCTAssertEqual(store.entitlementState, .loading)
+        store.entitlementsScanTimeout = .milliseconds(100)
+        store.entitlementsScanProvider = {
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        await store.refreshEntitlements()
+        XCTAssertEqual(store.entitlementState, .loading, "Zaman aşımı notOwned yazmamalı")
+    }
+
+    /// Erişim vermeyen (revoke) update'in yeniden taraması askıdayken ikinci update işlenir.
+    func testSecondUpdateIsProcessedWhileRescanHangs() async {
+        store.entitlementsScanTimeout = .seconds(3600)
+        store.entitlementsScanProvider = {
+            try? await Task.sleep(for: .seconds(3600))
+            return (false, false)
+        }
+        let revoked = VerifiedTransactionInfo(productID: Store.lifetimeID, isRevoked: true)
+        let first = store.handleUpdateInfo(revoked, finish: {})   // anında döner, tarama arkada asılı
+        XCTAssertNotEqual(store.entitlementState, .owned)
+        store.handleUpdateInfo(VerifiedTransactionInfo(productID: Store.yearlyID, isRevoked: false), finish: {})
+        XCTAssertEqual(store.entitlementState, .owned, "Asılı tarama sonraki update'i bloke etmemeli")
+        first.cancel()
+    }
+
+    /// Satın alma yolu da (bkz. `init(productID:revocationDate:expirationDate:)`) süresi dolmuş /
+    /// iade edilmiş transaction'ı erişim sayMaz; updates yoluyla aynı karar.
+    func testPurchasePathInfoHonoursExpirationAndRevocation() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let past = now.addingTimeInterval(-60), future = now.addingTimeInterval(3600)
+        let expired = VerifiedTransactionInfo(productID: Store.yearlyID, revocationDate: nil, expirationDate: past)
+        let revoked = VerifiedTransactionInfo(productID: Store.yearlyID, revocationDate: past, expirationDate: future)
+        let active = VerifiedTransactionInfo(productID: Store.yearlyID, revocationDate: nil, expirationDate: future)
+        XCTAssertFalse(expired.grantsAccess(now: now))
+        XCTAssertFalse(revoked.grantsAccess(now: now))
+        XCTAssertTrue(active.grantsAccess(now: now))
+        store.applyVerifiedTransactionInfo(expired, now: now)
+        XCTAssertNotEqual(store.entitlementState, .owned, "Süresi dolmuş satın alma erişim vermemeli")
+        store.applyVerifiedTransactionInfo(active, now: now)
+        XCTAssertEqual(store.entitlementState, .owned)
+    }
 }

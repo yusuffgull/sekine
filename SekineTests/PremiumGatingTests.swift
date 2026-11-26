@@ -160,3 +160,31 @@ private final class SoundMockCenter: NotificationScheduling, @unchecked Sendable
     func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {}
     func add(_ request: UNNotificationRequest) async throws { added.append(request) }
 }
+
+/// 3.1.2 yasal metni: deneme varken ödeme deneme bitiminde, yokken satın alma onayında alınır.
+final class PaywallDisclosureTests: XCTestCase {
+    func testTrialVariantChargesAtTrialEnd() {
+        let text = PaywallView.renewalDisclosure(trialLabel: "7 gün ücretsiz deneme", price: "₺100")
+        XCTAssertTrue(text.contains("deneme bitiminde ödeme Apple ID hesabınızdan alınır"))
+        XCTAssertFalse(text.contains("satın alma onayında"))
+        XCTAssertTrue(text.contains("en az 24 saat önce iptal"))
+    }
+    func testNoTrialVariantChargesAtPurchaseConfirmation() {
+        let text = PaywallView.renewalDisclosure(trialLabel: nil, price: "₺100")
+        XCTAssertTrue(text.contains("ödeme, satın alma onayında Apple ID hesabınızdan alınır"))
+        XCTAssertFalse(text.contains("deneme bitiminde"))
+        XCTAssertTrue(text.contains("en az 24 saat önce iptal"))
+    }
+}
+
+#if DEBUG
+/// Fixture konumu, fixture planıyla "aynı konum" sayılmalı (yoksa konum kapıları planı reddeder).
+final class RamadanFixtureLocationTests: XCTestCase {
+    func testFixtureLocationMatchesFixtureSchedule() throws {
+        let plan = try XCTUnwrap(RamadanFixture.build(scenario: "standard"))
+        let location = RamadanFixture.location(for: plan)
+        XCTAssertTrue(PrayerTimeStore.isSameLocation(plan, location))
+        XCTAssertEqual(location.name, "İstanbul")
+    }
+}
+#endif
