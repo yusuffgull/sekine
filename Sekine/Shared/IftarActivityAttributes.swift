@@ -13,6 +13,22 @@ struct IftarActivityAttributes: ActivityAttributes {
         /// güncellenebilsin (attributes değişmezdir).
         var dayNumber: Int
         var placeName: String
+
+        init(iftar: Date, dayNumber: Int, placeName: String) {
+            self.iftar = iftar
+            self.dayNumber = dayNumber
+            self.placeName = placeName
+        }
+
+        /// Geriye uyumlu decode: eski sürümün başlattığı aktivite yalnız `iftar` taşır.
+        /// Eksik alanlar dayNumber 0 / placeName "" olur (0 = "bilinmiyor"; görünümler
+        /// gün numarası göstermez, manager içeriği farklı sayıp günceller).
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            iftar = try c.decode(Date.self, forKey: .iftar)
+            dayNumber = try c.decodeIfPresent(Int.self, forKey: .dayNumber) ?? 0
+            placeName = try c.decodeIfPresent(String.self, forKey: .placeName) ?? ""
+        }
     }
 }
 
@@ -21,9 +37,14 @@ struct IftarActivityAttributes: ActivityAttributes {
 enum IftarActivityText {
     static func title(isStale: Bool) -> String { isStale ? "İftar vakti" : "İftara kalan" }
     static func subtitle(isStale: Bool, dayNumber: Int, placeName: String) -> String {
-        isStale ? "Hayırlı iftarlar" : "Ramazan \(dayNumber). gün · \(placeName)"
+        if isStale { return "Hayırlı iftarlar" }
+        // dayNumber 0 = eski payload (bilinmiyor): yanlış "0. gün" iddiası yapma.
+        guard dayNumber > 0 else { return placeName.isEmpty ? "Ramazan" : "Ramazan · \(placeName)" }
+        return placeName.isEmpty ? "Ramazan \(dayNumber). gün" : "Ramazan \(dayNumber). gün · \(placeName)"
     }
     static let compactStale = "İftar vakti"
+    /// Expanded / kilit ekranı stale tek satır.
+    static let expandedStale = "İftar vakti · Hayırlı iftarlar"
 }
 
 /// Kilit ekranı / bildirim gövdesi. Ayrı bir görünüm: `ImageRenderer` ile ekran görüntüsü

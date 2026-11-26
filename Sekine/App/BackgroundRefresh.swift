@@ -95,6 +95,15 @@ enum BackgroundRefresh {
         await IftarLiveActivityManager.syncBackground(schedule: PrayerCache.load(), enabled: enabled)
     }
 
+    /// Saf karar: önbellekteki plan, kayıtlı (seçili) konuma aitse plan, değilse nil.
+    /// Konum yok/çözülemiyorsa doğrulanamaz → nil (emin değilsek bildirim kurma).
+    static func scheduleMatchingSelectedLocation(_ schedule: PrayerSchedule?, locationData: Data?) -> PrayerSchedule? {
+        guard let schedule, let locationData,
+              let location = try? JSONDecoder().decode(SavedLocation.self, from: locationData),
+              PrayerTimeStore.isSameLocation(schedule, location) else { return nil }
+        return schedule
+    }
+
     /// Cache + kayıtlı ayarlarla bildirimleri yeniden zamanlar (network yok).
     @discardableResult
     static func rescheduleFromCache(
@@ -108,10 +117,13 @@ enum BackgroundRefresh {
             // başarısızlık say; bir sonraki BGTask tetiklenişinde tekrar denenecek.
             return RescheduleResult(requested: 0, added: 0, removed: 0, failed: 1, deferred: 0)
         }
-        guard let schedule = PrayerCache.load() else {
+        let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
+        // Önbellek kullanıcının seçili konumuna ait değilse (şehir değişti, yeni plan henüz
+        // inmedi) eski şehrin vakitleriyle bildirim KURMA — sessizce yanlış vakit olmaz.
+        guard let schedule = scheduleMatchingSelectedLocation(
+            PrayerCache.load(), locationData: defaults.data(forKey: "settings.location")) else {
             return RescheduleResult(requested: 0, added: 0, removed: 0, failed: 0, deferred: 0)
         }
-        let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
 
         let disabledRaw = defaults.stringArray(forKey: "settings.disabledPrayers") ?? []
         let disabled = Set(disabledRaw.compactMap(Prayer.init(rawValue:)))

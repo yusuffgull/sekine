@@ -48,6 +48,38 @@ final class IftarLiveActivityTests: XCTestCase {
         // Arka plan da günceller.
         XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: old, canStart: false), .update(content))
     }
+    func testLegacyActiveContentWithoutDayIsUpdated() {
+        // Eski payload: dayNumber 0 / placeName "" → içerik farklı → update (yanlış gün kalmasın).
+        let legacy = M.Content(dayNumber: 0, placeName: "", iftar: date(18, 25))
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: legacy, canStart: false), .update(content))
+    }
+    func testBackgroundPlaceNameComesFromPlanNotActiveActivity() {
+        // Plan yer adı farklıysa (kullanıcı şehir değiştirdi) arka plan update eder.
+        let old = M.Content(dayNumber: 2, placeName: "Eski Şehir", iftar: date(18, 25))
+        XCTAssertEqual(act(schedule(hicriMonth: 9), date(12, 0), active: old, canStart: false, place: "T"),
+                       .update(content))
+    }
+    func testLegacyPayloadDecodesWithDefaults() throws {
+        let iftar = date(18, 25)
+        // Eski sürüm yalnız `iftar` kodlardı.
+        struct Old: Codable { var iftar: Date }
+        let data = try JSONEncoder().encode(Old(iftar: iftar))
+        let state = try JSONDecoder().decode(IftarActivityAttributes.ContentState.self, from: data)
+        XCTAssertEqual(state.iftar, iftar)
+        XCTAssertEqual(state.dayNumber, 0)
+        XCTAssertEqual(state.placeName, "")
+        // Yeni payload tam round-trip.
+        let new = IftarActivityAttributes.ContentState(iftar: iftar, dayNumber: 5, placeName: "Ankara")
+        let back = try JSONDecoder().decode(IftarActivityAttributes.ContentState.self,
+                                            from: try JSONEncoder().encode(new))
+        XCTAssertEqual(back, new)
+    }
+    func testSubtitleHidesDayWhenUnknown() {
+        XCTAssertEqual(IftarActivityText.subtitle(isStale: false, dayNumber: 0, placeName: ""), "Ramazan")
+        XCTAssertEqual(IftarActivityText.subtitle(isStale: false, dayNumber: 0, placeName: "T"), "Ramazan · T")
+        XCTAssertFalse(IftarActivityText.subtitle(isStale: false, dayNumber: 0, placeName: "T").contains("0."))
+        XCTAssertEqual(IftarActivityText.expandedStale, "İftar vakti · Hayırlı iftarlar")
+    }
     func testEndsAfterIftar() {
         XCTAssertEqual(act(schedule(hicriMonth: 9), date(20, 0), active: content), .endAll)
         XCTAssertEqual(act(schedule(hicriMonth: 9), date(18, 25), active: content), .endAll)

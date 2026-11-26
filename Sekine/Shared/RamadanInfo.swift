@@ -32,6 +32,12 @@ struct RamadanInfo: Equatable {
         self.isEveningOfPreviousDay = isEveningOfPreviousDay
     }
 
+    /// Widget/complication başlığı: akşam fazında dayNumber YARINKİ oruç günüdür; düz
+    /// "N. gün" demek yanlış iddia olur → "N. günün sahuru" (RamadanCard ile tutarlı).
+    var dayTitle: String { isEveningOfPreviousDay ? "\(dayNumber). günün sahuru" : "\(dayNumber). gün" }
+    /// `dayTitle`'ın büyük harfli (Türkçe locale) hâli: "N. GÜNÜN SAHURU".
+    var dayTitleUppercased: String { dayTitle.uppercased(with: Locale(identifier: "tr_TR")) }
+
     /// `now` Ramazan'daysa geri sayım bilgisi; değilse (ya da güvenle hesaplanamıyorsa) nil.
     /// Hesaplanamayan durumlar: bugün planda yok, hicri veri yok, akşamdan sonra TAM ertesi
     /// takvim günü planda/Ramazan değil — hepsinde YANLIŞ bir sayı göstermek yerine nil döner.

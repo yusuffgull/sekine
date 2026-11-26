@@ -88,7 +88,7 @@ struct RamadanComplicationView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let info = entry.info {
-                Label("\(info.dayNumber). gün · \(caption(info))", systemImage: symbol)
+                Label(info.isEveningOfPreviousDay ? info.dayTitle : "\(info.dayTitle) · \(caption(info))", systemImage: symbol)
                     .font(.caption.bold()).widgetAccentable()
                 Text(info.target, style: .timer).font(.title3.bold().monospacedDigit())
                 Text(hm(info.target)).font(.caption2).foregroundStyle(.secondary)

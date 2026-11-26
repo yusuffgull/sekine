@@ -31,15 +31,18 @@ struct IftarLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Text(context.isStale
-                         ? "İftar vakti · Hayırlı iftarlar"
-                         : "İftara kalan · Ramazan \(context.state.dayNumber). gün")
+                         ? IftarActivityText.expandedStale
+                         : context.state.dayNumber > 0
+                            ? "İftara kalan · Ramazan \(context.state.dayNumber). gün"
+                            : "İftara kalan")
                         .font(.footnote)
                 }
             } compactLeading: {
                 Image(systemName: "sunset.fill")
             } compactTrailing: {
                 if context.isStale {
-                    Image(systemName: "checkmark.circle.fill")
+                    // Yalnız ikon değil: sığdığı kadar metin.
+                    Text("İftar").font(.caption2.weight(.semibold))
                 } else {
                     Text(timerInterval: Date.now...max(context.state.iftar, Date.now.addingTimeInterval(1)),
                          countsDown: true)
@@ -47,7 +50,11 @@ struct IftarLiveActivity: Widget {
                         .frame(maxWidth: 52)
                 }
             } minimal: {
-                Image(systemName: context.isStale ? "checkmark.circle.fill" : "sunset.fill")
+                if context.isStale {
+                    Text("İftar").font(.system(size: 9, weight: .semibold)).minimumScaleFactor(0.5)
+                } else {
+                    Image(systemName: "sunset.fill")
+                }
             }
         }
     }

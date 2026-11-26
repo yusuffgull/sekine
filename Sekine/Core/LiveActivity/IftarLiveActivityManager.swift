@@ -53,11 +53,11 @@ enum IftarLiveActivityManager {
         await run(schedule: schedule, placeName: placeName, enabled: enabled, now: now, canStart: canStart)
     }
 
-    /// Arka plan: yalnız günceller/bitirir, ASLA başlatmaz. Yer adı açık aktiviteden korunur
-    /// (arka planda kullanıcı konumu okunmaz; gereksiz update/titreşim önlenir).
+    /// Arka plan: yalnız günceller/bitirir, ASLA başlatmaz. Yer adı PLANDAN alınır (arka
+    /// planda kullanıcı konumu okunmaz): açık aktivitenin eski şehir etiketi yeni şehrin
+    /// iftar saatine yapışmasın; eski (dayNumber 0) aktivite de içerik farklı sayılıp güncellenir.
     static func syncBackground(schedule: PrayerSchedule?, enabled: Bool, now: Date = Date()) async {
-        let keep = Activity<IftarActivityAttributes>.activities.first?.content.state.placeName
-        await run(schedule: schedule, placeName: keep ?? schedule?.placeName ?? "",
+        await run(schedule: schedule, placeName: schedule?.placeName ?? "",
                   enabled: enabled, now: now, canStart: false)
     }
 

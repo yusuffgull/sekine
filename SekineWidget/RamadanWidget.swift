@@ -106,7 +106,7 @@ struct RamadanWidgetEntryView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let info = entry.info {
-                Label("\(info.dayNumber). gün · \(label)", systemImage: symbol)
+                Label(info.isEveningOfPreviousDay ? info.dayTitle : "\(info.dayTitle) · \(label)", systemImage: symbol)
                     .font(.caption.bold()).widgetAccentable()
                 Text(info.target, style: .timer).font(.title3.bold().monospacedDigit())
                 Text("\(info.phase == .untilIftar ? "İftar" : "İmsak") \(hm(info.target))")
@@ -124,8 +124,9 @@ struct RamadanWidgetEntryView: View {
     private var small: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let info = entry.info {
-                Text("RAMAZAN · \(info.dayNumber). GÜN")
+                Text("RAMAZAN · \(info.dayTitleUppercased)")
                     .font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     .foregroundStyle(Self.gold)
                 Text(label).font(.caption).foregroundStyle(.secondary)
                 Text(info.target, style: .timer)

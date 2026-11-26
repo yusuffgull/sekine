@@ -5,6 +5,16 @@ import XCTest
 /// DEBUG fixture. Gerçekçi 2027 takvimi: 1 Ramazan = 8 Şub, 1 Şevval = 9 Mar.
 @MainActor
 final class RamadanB2Tests: XCTestCase {
+    func testDayTitleDistinguishesEveningPhase() {
+        let t = Date()
+        let day = RamadanInfo(dayNumber: 5, phase: .untilIftar, target: t)
+        XCTAssertEqual(day.dayTitle, "5. gün")
+        XCTAssertEqual(day.dayTitleUppercased, "5. GÜN")
+        let evening = RamadanInfo(dayNumber: 6, phase: .untilSahurEnd, target: t, isEveningOfPreviousDay: true)
+        XCTAssertEqual(evening.dayTitle, "6. günün sahuru")
+        XCTAssertEqual(evening.dayTitleUppercased, "6. GÜNÜN SAHURU")
+    }
+
 
     private let tz = TimeZone(identifier: "Europe/Istanbul")!
     private var cal: Calendar {
