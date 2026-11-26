@@ -52,7 +52,6 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Namaz vakitlerini bulunduğunuz konuma göre Diyanet'e uygun hesaplamak için konumunuz kullanılır. Konum cihazınızda işlenir; vakit servislerine yalnızca yeriniz (il/ilçe veya yaklaşık koordinat) iletilir."
-        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "Namaz vakitlerini konumunuza göre hesaplamak için konum izni kullanılır. Konum cihazınızda işlenir; vakit servislerine yalnızca yeriniz iletilir."
         CODE_SIGN_ENTITLEMENTS: Sekine/Sekine.entitlements
     info:
       path: Sekine/Info.plist
