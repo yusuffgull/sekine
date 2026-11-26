@@ -23,6 +23,17 @@ struct SchedulerConfig: Sendable {
     /// Sahur hatırlatmasının imsaktan kaç dakika önce geleceği (0 = sahur bildirimi yok).
     var sahurLeadMinutes: Int = SchedulerConfig.defaultSahurLead
 
+    /// Premium kapısı uygulanmış kopya: Premium değilse Premium ses ücretsiz varsayılana
+    /// düşer ve vakit-başına özel sesler (Premium özellik) yok sayılır. Kullanıcının
+    /// kayıtlı ayarları değişmez; yalnızca zamanlanan içerik etkilenir.
+    func gated(isPremium: Bool) -> SchedulerConfig {
+        guard !isPremium else { return self }
+        var copy = self
+        copy.sound = sound.effective(isPremium: false)
+        copy.perPrayerSounds = [:]
+        return copy
+    }
+
     static let defaultSahurLead = 45
     static let allowedSahurLeads: Set<Int> = [0, 30, 45, 60, 90]
     /// Bozuk/eski/elle değiştirilmiş bir değer asla zamanlayıcıya ulaşmaz: izinli küme
@@ -178,12 +189,18 @@ actor RollingScheduler {
     /// (Ramazan/DST gibi takvime bağlı davranışlar testleri bugünün tarihine bağımlı yapmasın).
     private let clock: @Sendable () -> Date
 
+    /// Premium kapısı (ses ayarları için). Üretimde App Group önbelleği; testler enjekte eder.
+    /// Her koşunun BAŞINDA okunur, böylece abonelik bitince bir sonraki zamanlama ücretsiz sesle yapılır.
+    private let isPremiumProvider: @Sendable () -> Bool
+
     init(center: NotificationScheduling = UNUserNotificationCenter.current(),
          expiredTokenTTL: TimeInterval = 60,
-         clock: @escaping @Sendable () -> Date = { Date() }) {
+         clock: @escaping @Sendable () -> Date = { Date() },
+         isPremiumProvider: @escaping @Sendable () -> Bool = { PremiumCache.isPremium }) {
         self.center = center
         self.expiredTokenTTL = expiredTokenTTL
         self.clock = clock
+        self.isPremiumProvider = isPremiumProvider
     }
 
     /// `BackgroundRefresh`'in `expirationHandler`'ından (senkron bir closure olduğu için
@@ -268,8 +285,9 @@ actor RollingScheduler {
     // MARK: - Reconciliation (5 adım, kesin sıra)
 
     private func performReschedule(
-        from schedule: PrayerSchedule, config: SchedulerConfig, token: RescheduleToken
+        from schedule: PrayerSchedule, config rawConfig: SchedulerConfig, token: RescheduleToken
     ) async -> RescheduleResult {
+        let config = rawConfig.gated(isPremium: isPremiumProvider())
         // Koşu bitince (erken/normal fark etmez) kendi token'ını temizle — gecikmiş bir
         // `markExpired(token:)` çağrısı bu satırdan sonra gelirse en fazla TTL kadar
         // yaşayıp kendiliğinden süpürülür (bkz. `markExpired` dokümantasyonu), kalıcı

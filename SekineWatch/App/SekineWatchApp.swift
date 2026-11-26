@@ -23,6 +23,7 @@ struct SekineWatchApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                Task { await iap.refreshEntitlements() }
                 Task { await bootstrap() }
                 WatchBackgroundRefresh.schedule()
             }

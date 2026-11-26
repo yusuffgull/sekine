@@ -27,6 +27,12 @@ enum NotificationSound: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Premium kapısı uygulanmış etkin ses: Premium değilse Premium ses ücretsiz varsayılana
+    /// düşer. Kayıtlı seçim SİLİNMEZ (tekrar Premium olunca geri gelir).
+    func effective(isPremium: Bool) -> NotificationSound {
+        (isPremiumSound && !isPremium) ? .default : self
+    }
+
     /// Bundle'daki dosya adı (nil → sistem varsayılanı).
     var fileName: String? {
         switch self {

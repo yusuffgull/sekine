@@ -36,6 +36,7 @@ struct PaywallView: View {
                 .padding(24)
             }
             .background(Palette.background.ignoresSafeArea())
+            .task { await store.refreshIntroOfferEligibility() }
             .navigationTitle("Sekine Premium")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -89,9 +90,7 @@ struct PaywallView: View {
                         for: yearly,
                         title: "Yıllık — \(yearly.displayPrice)",
                         isPrimary: true,
-                        badge: store.yearlyIntroOfferIsEligible
-                            ? "Önerilen · 7 gün ücretsiz deneme"
-                            : "Önerilen"
+                        badge: store.yearlyTrialLabel.map { "Önerilen · \($0)" } ?? "Önerilen"
                     )
                 }
                 if let lifetime = store.premiumProduct {
@@ -173,8 +172,8 @@ struct PaywallView: View {
             // Apple App Review otomatik yenilenen aboneliklerde bu bilgilerin (süre, fiyat,
             // otomatik yenilenme, deneme süresi) açıkça görünmesini şart koşar (Guideline 3.1.2).
             if store.yearlyProduct != nil {
-                Text(store.yearlyIntroOfferIsEligible
-                     ? "Yıllık abonelik 7 gün ücretsiz deneme sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
+                Text(store.yearlyTrialLabel != nil
+                     ? "Yıllık abonelik \(store.yearlyTrialLabel ?? "") sonrası \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
                      : "Yıllık abonelik \(store.yearlyProduct?.displayPrice ?? "")/yıl olarak otomatik yenilenir; istediğiniz zaman App Store ayarlarından iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textSecondary)
