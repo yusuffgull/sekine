@@ -50,7 +50,7 @@ yükseltildi. İçeriği:
 - [ ] 2–3 hafta sonra ASC Analytics: dönüşüm (hedef ≥%1.6), "ezan vakti" sırası (baseline ~70)
 
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
-> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. 26 Kas 2026: B1–B5 + M1 + ödeme düzeltmeleri UYGULANDI (226 test yeşil, VISION/NATASHA incelemeli; ayrıntı `docs/handoff.md` 26 Kas).** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
+> Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. 26 Kas 2026: B1–B5 + M1 + ödeme düzeltmeleri UYGULANDI (226 test yeşil, VISION/NATASHA incelemeli; ayrıntı `docs/handoff.md` 26 Kas).** **28 Kas 2026: 1.10 (15) App Review'a gönderildi (230 test yeşil).** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
 **BLOCKER**
 - [x] B1 Diyanet önbelleği yedek kaynakla eziliyor: `PrayerTimeStore.apply()` koşulsuz kaydediyor (PrayerTimeStore.swift:101); Diyanet bir kez cevap vermezse Aladhan (hicri yok, akşam 1–3 dk erken) üstüne yazılır → Ramazan kartı/sahur/iftar/widget/Live Activity kapanır, sahur bildirimleri silinir. Düzeltme: bugünü kapsayan Diyanet verisi yedekle değiştirilmez; yedek yalnız eksik günler için.
 - [x] B2 Son iftardan sonra (Bayram arifesi akşamı) Bayram sabahı için "imsağa kalan" sayacı: `RamadanInfo.current` ertesi günün hâlâ Ramazan olduğunu kontrol etmiyor (RamadanInfo.swift:43). Test yok.
@@ -70,7 +70,7 @@ yükseltildi. İçeriği:
 > Google Takvim'de hatırlatmalar var (21 Kas 2026 eklendi, 10:00, bildirimli): 23 Kas CPP sonucu · 28 Kas Regaib · 8 Oca 1.10 ekran sırası kararı · 25 Oca Apple Ads değerlendirme · 11 Mar Ramazan metinlerini geri al (1 gün önce de uyarır). Tarih değişirse takvimi de güncelle.
 - [x] **~23 Kas 2026** — ONAYLANDI (23 Kas), URL `docs/search-ads-trial.md`'de. "Ramazan 2027" CPP inceleme sonucu (e-posta, ≤48 saat). Reddedilirse sebebe göre düzelt; onaylanırsa CPP URL'sini (ASC → Custom Product Pages → Copy Link) `docs/search-ads-trial.md`'ye yaz.
 - [ ] **28 Kas 2026** — Regaib Kandili etkinliği ürün sayfasında görünüyor mu kontrol et (ilk In-App Event).
-- [ ] **≤ 15 Oca 2027 (1.10 ile)** — Varsayılan ürün sayfası ekran sırası Ramazan dönemi için: 1-home, **6-ramadan**, 3-qibla, 4-monthly, 5-settings, 7-kaza (gerekçe: `docs/search-ads-trial.md` → Ürün sayfası cilası). Ekran sırası sürüm gerektirir; 1.10 yoksa CPP yeterli, bu madde atlanır.
+- [ ] **≤ 15 Oca 2027 (1.10 ile)** — Varsayılan ürün sayfası ekran sırası Ramazan dönemi için: 1-home, **6-ramadan**, 3-qibla, 4-monthly, 5-settings, 7-kaza (gerekçe: `docs/search-ads-trial.md` → Ürün sayfası cilası). Ekran sırası sürüm gerektirir; 1.10 yoksa CPP yeterli, bu madde atlanır. **28 Kas: 1.10 ekran sırası değiştirilmeden gönderildi; Ramazan dönemi Ramazan CPP'ye bırakıldı ya da sonraki sürümde yapılır.**
 - [ ] **Ocak sonu 2027** — (opsiyonel) Apple Ads yeniden değerlendirme: yalnız Sekine, 30–50 $, Basic (bkz. `docs/search-ads-trial.md` ERTELENDİ notu). Kullanıcı kararı.
 - [ ] **Ramazan Bayramı'ndan sonraki gün (≈ 10–11 Mart 2027; tarihi Diyanet takviminden doğrula)** — Ramazan'a özel mağaza metinlerini geri al:
   - 1.9/canlı sürüm **Promo Text** → eski metin: "Reklam yok, uygunsuz içerik yok, takip yok. Diyanet vakitleri, ailenizin tüm büyüklerine gönül rahatlığıyla." (canlı, build gerekmez; ASC'de alan soluk görünür → yanındaki **Edit**).
