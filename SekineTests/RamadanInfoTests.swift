@@ -99,4 +99,49 @@ final class RamadanInfoTests: XCTestCase {
             makeDay(6, hicriMonth: 8, hicriDay: 2)])
         XCTAssertNil(RamadanInfo.daysUntilStart(schedule: schedule, now: date(5, 12, 0)))
     }
+
+    // MARK: Ana ekran çift sayaç (1.11)
+
+    func testIftarCountdownSharesTargetWithMaghribNextPrayer() {
+        let schedule = makeSchedule([makeDay(12, hicriMonth: 9, hicriDay: 5),
+                                     makeDay(13, hicriMonth: 9, hicriDay: 6)])
+        let now = date(12, 17, 0)   // Asr geçti, sıradaki vakit Akşam = iftar
+        let info = RamadanInfo.current(schedule: schedule, now: now)
+        let next = schedule.nextTime(after: now)
+        XCTAssertEqual(next?.prayer, .maghrib)
+        XCTAssertTrue(RamadanInfo.sharesCountdownTarget(info, nextPrayerDate: next?.date))
+    }
+
+    func testIftarCountdownDiffersFromAsrNextPrayer() {
+        let schedule = makeSchedule([makeDay(12, hicriMonth: 9, hicriDay: 5)])
+        let now = date(12, 12, 0)   // sıradaki vakit Öğle, Ramazan kartı iftarı sayıyor
+        let info = RamadanInfo.current(schedule: schedule, now: now)
+        let next = schedule.nextTime(after: now)
+        XCTAssertEqual(next?.prayer, .dhuhr)
+        XCTAssertFalse(RamadanInfo.sharesCountdownTarget(info, nextPrayerDate: next?.date))
+    }
+
+    func testEveningSahurCountdownSharesTargetWithNextFajr() {
+        let schedule = makeSchedule([makeDay(12, hicriMonth: 9, hicriDay: 5),
+                                     makeDay(13, hicriMonth: 9, hicriDay: 6)])
+        let now = date(12, 21, 0)   // Yatsı geçti; ikisi de yarının imsağını sayar
+        let info = RamadanInfo.current(schedule: schedule, now: now)
+        let next = schedule.nextTime(after: now)
+        XCTAssertEqual(next?.prayer, .fajr)
+        XCTAssertTrue(RamadanInfo.sharesCountdownTarget(info, nextPrayerDate: next?.date))
+    }
+
+    func testNoRamadanInfoNeverSharesTarget() {
+        XCTAssertFalse(RamadanInfo.sharesCountdownTarget(nil, nextPrayerDate: date(12, 18, 25)))
+    }
+
+    func testIsRamadanTodayOnlyWithDiyanetHicri() {
+        let ramadan = makeSchedule([makeDay(12, hicriMonth: 9, hicriDay: 5)])
+        XCTAssertTrue(RamadanInfo.isRamadanToday(schedule: ramadan, now: date(12, 12, 0)))
+        let noHicri = makeSchedule([makeDay(12, hicriMonth: nil, hicriDay: nil)])
+        XCTAssertFalse(RamadanInfo.isRamadanToday(schedule: noHicri, now: date(12, 12, 0)))
+        let shaban = makeSchedule([makeDay(12, hicriMonth: 8, hicriDay: 29)])
+        XCTAssertFalse(RamadanInfo.isRamadanToday(schedule: shaban, now: date(12, 12, 0)))
+        XCTAssertFalse(RamadanInfo.isRamadanToday(schedule: ramadan, now: date(14, 12, 0)), "planda olmayan gün")
+    }
 }

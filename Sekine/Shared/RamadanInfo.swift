@@ -92,6 +92,21 @@ struct RamadanInfo: Equatable {
         return tomorrow.hicriMonth == 10 && tomorrow.hicriDay == 1
     }
 
+    /// Ana ekranda Ramazan kartı ile "Sonraki vakit" kartı AYNI anı mı sayıyor (iftar = Akşam,
+    /// sahur sonu = İmsak)? Öyleyse büyük geri sayım yalnızca Ramazan kartında kalır; sonraki
+    /// vakit kartı vakti sayaçsız gösterir (aynı sayaç alt alta iki kez görünmesin).
+    static func sharesCountdownTarget(_ info: RamadanInfo?, nextPrayerDate: Date?) -> Bool {
+        guard let info, let nextPrayerDate else { return false }
+        return abs(info.target.timeIntervalSince(nextPrayerDate)) < 1
+    }
+
+    /// Bugün (planın saat diliminde) Diyanet hicri verisine göre Ramazan mı? Hicri veri yalnız
+    /// Diyanet kaynağında dolu → Aladhan/yerel hesapta ya da veri yoksa false (asla tahmin yok).
+    static func isRamadanToday(schedule: PrayerSchedule, now: Date) -> Bool {
+        guard let today = schedule.day(containing: now) else { return false }
+        return today.hicriMonth == ramadanHicriMonth && today.hicriDay != nil
+    }
+
     /// Planın saat diliminde `now`'ın TAM ertesi takvim günü (planda yoksa nil).
     private static func nextCalendarDay(after now: Date, in schedule: PrayerSchedule) -> PrayerDay? {
         var cal = Calendar(identifier: .gregorian)
