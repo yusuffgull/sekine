@@ -1,5 +1,8 @@
 import SwiftUI
 import CoreLocation
+#if DEBUG
+import Adhan
+#endif
 
 @main
 struct SekineApp: App {
@@ -32,6 +35,7 @@ struct SekineApp: App {
     /// `BackgroundRefresh.register(scheduler:)` çağrılmadan ÖNCE garantili olarak tamamlanır.
     init() {
         #if DEBUG
+        RamadanFixture.realisticTimes = RamadanFixture.adhanTimes
         RamadanFixture.installIfRequested()   // store init'inden ÖNCE: önbelleği okusun
         RamadanFixture.installSelectedLocation()
         #endif
@@ -177,6 +181,20 @@ struct SekineApp: App {
 
 #if DEBUG
 extension RamadanFixture {
+    /// `istanbul` senaryosu: fixture konumu için Adhan (Turkey metodu) ile günlük vakitler.
+    /// Yalnızca görsel gerçekçilik içindir (Diyanet tablosundan birkaç dakika sapabilir).
+    static func adhanTimes(dayStart: Date, timeZone: TimeZone) -> [PrayerTime]? {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let dc = cal.dateComponents([.year, .month, .day], from: dayStart)
+        guard let pt = PrayerTimes(coordinates: Coordinates(latitude: 41.0082, longitude: 28.9784),
+                                   date: dc, calculationParameters: CalculationMethod.turkey.params)
+        else { return nil }
+        return [.init(prayer: .fajr, date: pt.fajr), .init(prayer: .sunrise, date: pt.sunrise),
+                .init(prayer: .dhuhr, date: pt.dhuhr), .init(prayer: .asr, date: pt.asr),
+                .init(prayer: .maghrib, date: pt.maghrib), .init(prayer: .isha, date: pt.isha)]
+    }
+
     /// Fixture planının ait olduğu konum (plan ile aynı ad/koordinat/ilçe).
     static func location(for schedule: PrayerSchedule) -> SavedLocation {
         SavedLocation(name: schedule.placeName, latitude: schedule.latitude,

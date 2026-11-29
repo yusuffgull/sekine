@@ -47,7 +47,7 @@ struct RamadanImsakiyeView: View {
     private func rowView(_ row: RamadanImsakiye.Row) -> some View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = row.timeZone
-        let isToday = cal.isDateInToday(row.date)
+        let isToday = cal.isDate(row.date, inSameDayAs: RamadanInfo.displayNow())
         let timeFmt = MonthlyView.formatter("HH:mm", row.timeZone)
         let dateFmt = MonthlyView.formatter("d MMM EEE", row.timeZone)
         let soft = row.isDateEstimated || row.isTimeApproximate
