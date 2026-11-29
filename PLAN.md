@@ -49,6 +49,13 @@ yükseltildi. İçeriği:
 - [ ] Diaspora için İngilizce/Almanca keyword yerelleştirmesi (ASC, kod dışı)
 - [ ] 2–3 hafta sonra ASC Analytics: dönüşüm (hedef ≥%1.6), "ezan vakti" sırası (baseline ~70)
 
+## 1.11 (16) — cila + büyüme (29 Kas 2026, dal `feat/111-polish-growth`, merge/push YOK)
+- [x] Ana ekran çift geri sayım: Ramazan kartı aynı anı sayıyorsa sonraki vakit kartı sayaçsız tek satır
+- [x] Paylaşım kartları: "App Store'da ücretsiz" alt bilgisi + ShareLink mesajında App Store URL
+- [x] Puan isteği: "Bugün oruç tuttum" işaretlenince olumlu an (eşik + konum uyarısı kapısı)
+- [x] Paywall: ömürlük "≈ N yıllık abonelik fiyatına" (StoreKit fiyatlarından, oran ≥ 2), deneme kapsülü, ürün başına Aile Paylaşımı (isFamilyShareable), Ramazan'da selam satırı
+- [ ] VISION/Claude diff review, merge, TestFlight, ASC fiyatları (₺249,99 / ₺999,99) — kullanıcı
+
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
 > Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. 26 Kas 2026: B1–B5 + M1 + ödeme düzeltmeleri UYGULANDI (226 test yeşil, VISION/NATASHA incelemeli; ayrıntı `docs/handoff.md` 26 Kas).** **28 Kas 2026: 1.10 (15) App Review'a gönderildi (230 test yeşil).** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
 **BLOCKER**
