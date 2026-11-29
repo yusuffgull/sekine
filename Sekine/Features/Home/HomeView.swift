@@ -16,10 +16,16 @@ struct HomeView: View {
                 VStack(spacing: 20) {
                     header
                     if store.today != nil || fixtureActive {
-                        if let schedule = ramadanSchedule {
-                            RamadanCard(schedule: schedule)
+                        // Ramazan kartı ve sonraki-vakit kartı TEK zaman çizelgesinden beslenir.
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            let now = RamadanInfo.displayNow(context.date)
+                            VStack(spacing: 20) {
+                                if let schedule = ramadanSchedule {
+                                    RamadanCard(schedule: schedule, now: now)
+                                }
+                                nextPrayerCard(now: now)
+                            }
                         }
-                        nextPrayerCard
                         todayList
                     } else if store.isLoading {
                         ProgressView("Vakitler yükleniyor…")
@@ -152,16 +158,14 @@ struct HomeView: View {
     // MARK: Sonraki vakit + canlı geri sayım
     /// Ramazan kartı aynı anı (iftar = Akşam, sahur sonu = İmsak) sayıyorsa büyük geri sayım
     /// orada kalır; bu kart tek satırlık sade bir "sonraki vakit" bilgisine iner (çift sayaç yok).
-    private var nextPrayerCard: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let now = RamadanInfo.displayNow(context.date)
-            let next = ramadanSchedule?.nextTime(after: now)
-            let ramadan = ramadanSchedule.flatMap { RamadanInfo.current(schedule: $0, now: now) }
-            if let next, RamadanInfo.sharesCountdownTarget(ramadan, nextPrayerDate: next.date) {
-                compactNextPrayer(next, ramadanPhase: ramadan?.phase)
-            } else {
-                fullNextPrayer(next, now: now)
-            }
+    @ViewBuilder
+    private func nextPrayerCard(now: Date) -> some View {
+        let next = ramadanSchedule?.nextTime(after: now)
+        let ramadan = ramadanSchedule.flatMap { RamadanInfo.current(schedule: $0, now: now) }
+        if let next, RamadanInfo.sharesCountdownTarget(ramadan, nextPrayerDate: next.date) {
+            compactNextPrayer(next, ramadanPhase: ramadan?.phase)
+        } else {
+            fullNextPrayer(next, now: now)
         }
     }
 

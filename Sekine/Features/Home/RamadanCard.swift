@@ -10,20 +10,19 @@ struct RamadanCard: View {
     @EnvironmentObject private var fasting: FastingTracker
     @Environment(\.requestReview) private var requestReview
     let schedule: PrayerSchedule
+    /// HomeView'ın tek paylaşılan zaman çizelgesinden gelir (`RamadanInfo.displayNow` uygulanmış);
+    /// "sonraki vakit" kartıyla iftar/imsak anında bir tik bile ayrışmasın diye.
+    let now: Date
 
     var body: some View {
-        // Saniyelik zaman çizelgesi: iftar anı geçince faz kendiliğinden "sahur"a döner.
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let now = RamadanInfo.displayNow(context.date)
-            let fastingDay = RamadanInfo.fastingDay(schedule: schedule, now: now)
-            if let info = RamadanInfo.current(schedule: schedule, now: now) {
-                activeCard(info, fastingDay: fastingDay, now: now)
-            } else if fastingDay != nil || RamadanInfo.isLastFastCompleted(schedule: schedule, now: now) {
-                // Sayaç yok (ör. 1 Şevval akşamı) ama oruç satırı/son-oruç metni var.
-                fastingOnlyCard(fastingDay: fastingDay, now: now)
-            } else if let days = RamadanInfo.daysUntilStart(schedule: schedule, now: now) {
-                countdownBanner(days: days)
-            }
+        let fastingDay = RamadanInfo.fastingDay(schedule: schedule, now: now)
+        if let info = RamadanInfo.current(schedule: schedule, now: now) {
+            activeCard(info, fastingDay: fastingDay, now: now)
+        } else if fastingDay != nil || RamadanInfo.isLastFastCompleted(schedule: schedule, now: now) {
+            // Sayaç yok (ör. 1 Şevval akşamı) ama oruç satırı/son-oruç metni var.
+            fastingOnlyCard(fastingDay: fastingDay, now: now)
+        } else if let days = RamadanInfo.daysUntilStart(schedule: schedule, now: now) {
+            countdownBanner(days: days)
         }
     }
 
@@ -86,7 +85,11 @@ struct RamadanCard: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 // Oruç günü işaretlendi (geri alma değil): olumlu an → puan politikası (ReviewPrompt).
                 if fasting.isFasted(now, calendar: cal) {
-                    Task { await ReviewPrompt.askAfterPositiveMoment(settings: settings, requestReview: requestReview) }
+                    Task {
+                        await ReviewPrompt.askAfterPositiveMoment(
+                            settings: settings, requestReview: requestReview,
+                            stillPositive: { fasting.isFasted(now, calendar: cal) })
+                    }
                 }
             } label: {
                 Label(fasted ? "Bugün oruç tuttum ✓" : "Bugün oruç tuttum",
