@@ -31,3 +31,4 @@ fastlane/assets/background.png
 fastlane/html-screens/[0-9]-*.html
 fastlane/html-screens/[0-9]-*.png
 fastlane/html-screens/rendered/
+fastlane/html-screens/frames/assets/

@@ -52,6 +52,18 @@ tekrarlanan adımların ve değişmeyen referans bilgilerin listesi.
 - Kıble ekranını simülatörde çekme — manyetometre olmadığı için "pusula yok" boş-durumu
   görünür.
 
+## 1.11 mağaza görselleri (2026-11-30, 8 kare)
+- Ham: `scripts/capture-store-raw.sh <udid> <Sekine.app>` (iPhone 17 Pro Max sim, 9:41) →
+  `store/screenshots/raw-*.png`. Ramazan kareleri DEBUG `-uiTestRamadanFixture istanbul`
+  (2027, Adhan/Turkey ile günlük değişen vakitler) + `-uiTestNow 2027-02-20T16:05:00+03:00`.
+  `raw-widgets-home.png` elle çekildi (widget'lar simülatör ana ekranına eklenip). Live Activity
+  gövdesi gerçek `IftarLockScreenView`'un ImageRenderer çıktısı (`-uiTestRenderLiveActivity`);
+  kilit ekranı ve Dynamic Island çerçevesi HTML kompozisyon.
+- Pazarlama: `scripts/generate-store-screenshots.sh` → `fastlane/html-screens/frames/*.html`
+  (1–3 tek panorama: gündüz → iftar → gece, altın "gün yayı" imzası). ASC sırası:
+  1-hero, 2-ramazan, 3-widget, 4-watch, 5-live-activity, 6-kible, 7-aylik, 8-kaza.
+  Ramazan kareleri (2, 5) sezon dışında da gösterilebilir; tarih 2027 Ramazan'ıdır.
+
 ## Mağaza metinleri
 
 **ASO metadata (arama ağırlığı: App Name > Subtitle > Keywords; Description aramada
