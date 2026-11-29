@@ -60,15 +60,8 @@ struct ShareCardView: View {
 
             Spacer(minLength: 20)
 
-            VStack(spacing: 8) {
-                Text("Sekine · Reklamsız, takipsiz namaz vakitleri")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                Text("App Store'da “Sekine: Ezan ve Namaz Vakti”")
-                    .font(.system(size: 30, weight: .regular, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.7))
-            }
-            .padding(.bottom, 70)
+            ShareCardFooter(titleSize: 34, hintSize: 28)
+                .padding(.bottom, 64)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .background(
@@ -91,6 +84,40 @@ struct ShareCardView: View {
         case .maghrib: return "Akşam (iftar)"
         default: return prayer.displayName
         }
+    }
+}
+
+/// Paylaşılan görsellerin (günlük kart, imsakiye) ortak alt bilgisi ve paylaşım metni.
+/// Dini bağlamda ölçülü: uygulama adı + kısa indirme ipucu, reklam dili yok.
+enum ShareCopy {
+    static let footerTitle = "Sekine · Reklamsız, takipsiz namaz vakitleri"
+    static let footerHint = "App Store'da ücretsiz · “Sekine: Ezan ve Namaz Vakti”"
+
+    /// ShareLink mesajı: içerik + App Store adresi (alıcı tek dokunuşla indirebilsin).
+    static func message(_ subject: String) -> String {
+        "\(subject) — Sekine, reklamsız ve takipsiz. App Store'da ücretsiz: \(SettingsView.appStoreURL().absoluteString)"
+    }
+}
+
+/// Kartların alt bilgisi: ince ayraç, uygulama adı/vaadi, "App Store'da ücretsiz" ipucu.
+struct ShareCardFooter: View {
+    let titleSize: CGFloat
+    let hintSize: CGFloat
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Rectangle().fill(.white.opacity(0.25)).frame(width: 120, height: 2)
+                .padding(.bottom, 6)
+            Text(ShareCopy.footerTitle)
+                .font(.system(size: titleSize, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+            Text(ShareCopy.footerHint)
+                .font(.system(size: hintSize, weight: .regular, design: .rounded))
+                .foregroundStyle(.white.opacity(0.72))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 60)
     }
 }
 
