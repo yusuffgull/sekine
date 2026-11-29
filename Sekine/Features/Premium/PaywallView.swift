@@ -6,6 +6,7 @@ import StoreKit
 struct PaywallView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var prayerStore: PrayerTimeStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var isPurchasing = false
@@ -52,6 +53,13 @@ struct PaywallView: View {
             Image(systemName: "moon.stars.fill")
                 .font(.system(size: 52))
                 .foregroundStyle(Palette.accent)
+            if isRamadanToday {
+                // Mevsimsel selam; indirim/kampanya iddiası YOK (teklifler StoreKit'ten gelir).
+                Text("Ramazan ayınız mübarek olsun")
+                    .font(SekineFont.caption(settings.fontScale).weight(.semibold))
+                    .foregroundStyle(Palette.gold)
+                    .multilineTextAlignment(.center)
+            }
             Text("Reklamsız ve gizli kalsın")
                 .font(SekineFont.title(settings.fontScale))
                 .foregroundStyle(Palette.textPrimary)
@@ -84,16 +92,21 @@ struct PaywallView: View {
 
     @ViewBuilder private var buyButton: some View {
         if store.premiumProduct != nil || store.yearlyProduct != nil {
-            VStack(spacing: 10) {
+            VStack(spacing: 14) {
                 if let yearly = store.yearlyProduct {
                     purchaseButton(
                         for: yearly,
                         title: "Yıllık — \(yearly.displayPrice)",
                         isPrimary: true,
-                        badge: store.yearlyTrialLabel.map { "Önerilen · \($0)" } ?? "Önerilen"
+                        badge: "Önerilen",
+                        // Deneme yalnızca StoreKit'in tanıtım teklifi + uygunluğu varsa (trialLabel).
+                        highlight: store.yearlyTrialLabel
                     )
                 }
                 if let lifetime = store.premiumProduct {
+                    let valueNote = store.yearlyProduct.flatMap {
+                        Self.lifetimeValueNote(lifetimePrice: lifetime.price, yearlyPrice: $0.price)
+                    }
                     purchaseButton(
                         for: lifetime,
                         title: "Ömürlük — \(lifetime.displayPrice)",
@@ -101,7 +114,8 @@ struct PaywallView: View {
                         // görünür. Yalnızca ömürlük varsa (ör. yıllık ürün henüz ASC'de
                         // onaylanmadan önce) tek başına birincil kalır.
                         isPrimary: store.yearlyProduct == nil,
-                        badge: nil
+                        badge: valueNote.map { _ in "Uzun vadede en avantajlı" },
+                        highlight: valueNote
                     )
                 }
             }
@@ -115,18 +129,33 @@ struct PaywallView: View {
         }
     }
 
+    /// `badge`: düz üst etiket; `highlight`: vurgulu kapsül (deneme / ömürlük değer notu).
+    /// Aile Paylaşımı satırı yalnızca StoreKit `isFamilyShareable` true ise görünür.
     @ViewBuilder
     private func purchaseButton(
         for product: Product,
         title: String,
         isPrimary: Bool,
-        badge: String?
+        badge: String?,
+        highlight: String?
     ) -> some View {
-        VStack(spacing: 4) {
-            if let badge {
-                Text(badge)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Palette.accent)
+        VStack(spacing: 6) {
+            if badge != nil || highlight != nil {
+                HStack(spacing: 6) {
+                    if let badge {
+                        Text(badge)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                    }
+                    if let highlight {
+                        Text(highlight)
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Palette.accent)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Palette.accent.opacity(0.14), in: Capsule())
+                    }
+                }
+                .multilineTextAlignment(.center)
             }
             Button {
                 Task {
@@ -146,7 +175,35 @@ struct PaywallView: View {
             }
             .buttonStyle(isPrimary ? AnyButtonStyleBox(PrimaryButtonStyle()) : AnyButtonStyleBox(SecondaryButtonStyle()))
             .disabled(isPurchasing)
+            if product.isFamilyShareable {
+                Label("Aile Paylaşımı ile ailenizle paylaşın", systemImage: "person.2.fill")
+                    .font(.caption2)
+                    .foregroundStyle(Palette.textSecondary)
+            }
         }
+    }
+
+    /// Ömürlük, kaç yıllık aboneliğe denk? İki StoreKit fiyatından çalışma anında hesaplanır
+    /// (fiyat uydurulmaz, sabit yazılmaz). Oran 2'nin altındaysa ya da fiyat geçersizse nil:
+    /// o zaman "uzun vadede avantajlı" iddiası da gösterilmez. En yakın tam sayıya yuvarlanır,
+    /// "≈" ile yaklaşık olduğu belirtilir.
+    static func lifetimeValueNote(lifetimePrice: Decimal, yearlyPrice: Decimal) -> String? {
+        guard lifetimePrice > 0, yearlyPrice > 0 else { return nil }
+        let ratio = NSDecimalNumber(decimal: lifetimePrice / yearlyPrice).doubleValue
+        guard ratio.isFinite, ratio >= 2 else { return nil }
+        let years = Int(ratio.rounded(.toNearestOrAwayFromZero))
+        return "≈ \(years) yıllık abonelik fiyatına"
+    }
+
+    /// Bugün Diyanet hicri verisine göre Ramazan mı (tahmin yok; veri yoksa false).
+    private var isRamadanToday: Bool {
+        #if DEBUG
+        if let fixture = RamadanFixture.schedule {
+            return RamadanInfo.isRamadanToday(schedule: fixture, now: RamadanInfo.displayNow())
+        }
+        #endif
+        guard let schedule = prayerStore.schedule else { return false }
+        return RamadanInfo.isRamadanToday(schedule: schedule, now: RamadanInfo.displayNow())
     }
 
     private var restoreButton: some View {
@@ -178,7 +235,7 @@ struct PaywallView: View {
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)
             } else {
-                Text("Tek seferlik ödeme, ömür boyu. Aile paylaşımı destekli.")
+                Text("Tek seferlik ödeme, ömür boyu.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -194,8 +251,9 @@ struct PaywallView: View {
 
     /// Yıllık abonelik yasal metni (saf, testli). Denemeli varyantta ödeme DENEME BİTİMİNDE
     /// alınır; denemesiz varyantta satın alma onayında — iki ifade birbiriyle çelişmemeli.
+    /// Aile Paylaşımı burada iddia EDİLMEZ: ürün başına StoreKit `isFamilyShareable`'dan gösterilir.
     static func renewalDisclosure(trialLabel: String?, price: String) -> String {
-        let common = "mevcut dönemin bitiminden en az 24 saat önce iptal edilmezse abonelik otomatik yenilenir. Aboneliği istediğiniz zaman App Store hesap ayarlarından yönetebilir veya iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir. İkisi de aile paylaşımını destekler."
+        let common = "mevcut dönemin bitiminden en az 24 saat önce iptal edilmezse abonelik otomatik yenilenir. Aboneliği istediğiniz zaman App Store hesap ayarlarından yönetebilir veya iptal edebilirsiniz. Ömürlük seçenek tek seferlik ödemedir."
         if let trialLabel {
             return "Yıllık abonelik \(trialLabel) sonrası \(price)/yıl; deneme bitiminde ödeme Apple ID hesabınızdan alınır; \(common)"
         }
