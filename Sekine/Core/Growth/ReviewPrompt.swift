@@ -62,17 +62,20 @@ struct ReviewPrompt {
 
 extension ReviewPrompt {
     /// Olumlu andan sonra (animasyon/haptic kesilmesin diye) kısa gecikmeyle sorar. Eşik ve
-    /// konum-uyarısı kapısı gecikmeden ÖNCE ve SONRA kontrol edilir; yalnız gerçekten
+    /// konum-uyarısı kapısı gecikmeden ÖNCE ve SONRA kontrol edilir (`stillPositive` de sonra); yalnız gerçekten
     /// sorulduğunda `markAsked` yazılır.
     @MainActor
     static func askAfterPositiveMoment(
-        settings: AppSettings, requestReview: RequestReviewAction, delay: Duration = .seconds(1.2)
+        settings: AppSettings, requestReview: RequestReviewAction, delay: Duration = .seconds(1.2),
+        stillPositive: @MainActor () -> Bool = { true }
     ) async {
         let prompt = ReviewPrompt()
         let version = currentVersion
         guard prompt.shouldAskAtPositiveMoment(
             version: version, locationPromptPending: settings.pendingLocationSuggestion != nil) else { return }
         try? await Task.sleep(for: delay)
+        // Olumlu an gecikme sırasında geri alındıysa (ör. oruç işareti kaldırıldı) sorma.
+        guard stillPositive() else { return }
         guard prompt.shouldAskAtPositiveMoment(
             version: version, locationPromptPending: settings.pendingLocationSuggestion != nil) else { return }
         prompt.markAsked(version: version)
