@@ -31,3 +31,14 @@ enum WidgetTimeSupport {
         return Array(Set(result.filter { $0 > now })).sorted()
     }
 }
+
+#if DEBUG
+/// Mağaza görselleri: uygulama `-uiTestNow` ile bir "demo anı"na kaydırıldığında, widget
+/// uzantısı (launch argümanı almaz) aynı anı App Group'taki ofsetten okur. Release'te yok.
+enum DebugClock {
+    static let key = "debug.clockOffset"
+    static var offset: TimeInterval {
+        UserDefaults(suiteName: AppGroup.identifier)?.double(forKey: key) ?? 0
+    }
+}
+#endif

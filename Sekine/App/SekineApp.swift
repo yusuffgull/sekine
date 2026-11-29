@@ -2,6 +2,7 @@ import SwiftUI
 import CoreLocation
 #if DEBUG
 import Adhan
+import WidgetKit
 #endif
 
 @main
@@ -124,6 +125,19 @@ struct SekineApp: App {
         if ProcessInfo.processInfo.arguments.contains("-uiTestRenderLiveActivity") {
             LiveActivitySnapshot.write()
         }
+        if ProcessInfo.processInfo.arguments.contains("-uiTestSeedFasting"),
+           let plan = RamadanFixture.schedule,
+           let day = plan.day(containing: RamadanInfo.displayNow()), let n = day.hicriDay {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = plan.timeZone
+            fasting.seedForUITest(today: RamadanInfo.displayNow(), dayNumber: n, calendar: cal)
+        }
+        if let i = args.firstIndex(of: "-uiTestNotificationSound"), i + 1 < args.count,
+           NotificationSound(rawValue: args[i + 1]) != nil {
+            settings.notificationSound = args[i + 1]
+        }
+        // Widget'lar da aynı "demo anı"nı göstersin (yalnızca DEBUG; bkz. DebugClock).
+        DebugClock.publish(offset: UITestClock.offset)
         #endif
         await notifications.refreshStatus()
         if let loc = settings.location {
@@ -219,14 +233,30 @@ extension RamadanFixture {
 #endif
 
 #if DEBUG
+extension DebugClock {
+    static func publish(offset: TimeInterval) {
+        let defaults = UserDefaults(suiteName: AppGroup.identifier)
+        if offset == 0 { defaults?.removeObject(forKey: key) } else { defaults?.set(offset, forKey: key) }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
 /// `-uiTestRenderLiveActivity`: iftar Live Activity'nin kilit ekranı gövdesini (gerçek
 /// `IftarLockScreenView`) mağaza görseli için PNG olarak Documents'a yazar. Sistem çerçevesi
 /// (kilit ekranı kartı / Dynamic Island) ekran görüntüsünde kompozisyonla eklenir.
 @MainActor
 enum LiveActivitySnapshot {
     static func write() {
-        let view = IftarLockScreenView(dayNumber: 13, placeName: "İstanbul",
-                                       iftar: Date().addingTimeInterval(2 * 3600 + 45 * 60 + 12))
+        // Fixture + `-uiTestNow` varsa ana ekranla aynı an: kalan süre = o günün akşamı − şimdi.
+        var dayNumber = 13
+        var remaining: TimeInterval = 2 * 3600 + 45 * 60
+        if let plan = RamadanFixture.schedule, let day = plan.day(containing: RamadanInfo.displayNow()),
+           let maghrib = day.time(for: .maghrib) {
+            dayNumber = day.hicriDay ?? dayNumber
+            remaining = maghrib.timeIntervalSince(RamadanInfo.displayNow())
+        }
+        let view = IftarLockScreenView(dayNumber: dayNumber, placeName: "İstanbul",
+                                       iftar: Date().addingTimeInterval(remaining))
             .frame(width: 370)
             .environment(\.colorScheme, .dark)
             .foregroundStyle(.white)

@@ -24,7 +24,7 @@ struct SettingsView: View {
                     updateAvailableSection
                     premiumSection
                     locationSection
-                    notificationSection
+                    notificationSection.id("notifications")
                     perPrayerSoundSection
                     extraRemindersSection.id("reminders")
                     appearanceSection

@@ -134,7 +134,7 @@ struct MonthlyView: View {
     private func currentMonthKey() -> Int {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = store.schedule?.timeZone ?? .current
-        let c = cal.dateComponents([.year, .month], from: Date())
+        let c = cal.dateComponents([.year, .month], from: RamadanInfo.displayNow())
         return c.year! * 12 + (c.month! - 1)
     }
 
@@ -167,7 +167,7 @@ struct MonthlyView: View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = entry.timeZone
         let day = entry.day
-        let isToday = cal.isDateInToday(day.dayStart)
+        let isToday = cal.isDate(day.dayStart, inSameDayAs: RamadanInfo.displayNow())
         let timeFmt = Self.formatter("HH:mm", entry.timeZone)
         let dayFmt = Self.formatter("d EEE", entry.timeZone)
         return HStack(spacing: 4) {

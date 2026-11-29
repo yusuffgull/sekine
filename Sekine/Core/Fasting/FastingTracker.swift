@@ -50,5 +50,19 @@ final class FastingTracker: ObservableObject {
         Self.fastedCount(in: fastedDays, today: today, dayNumber: dayNumber, calendar: calendar)
     }
 
+    #if DEBUG
+    /// `-uiTestSeedFasting`: mağaza görseli için bugün dahil `dayNumber` günden biri hariç
+    /// hepsi tutulmuş (ör. 13. günde 12 / 13, bugün işaretli).
+    func seedForUITest(today: Date, dayNumber: Int, calendar: Calendar) {
+        var days: Set<String> = []
+        for offset in 0..<dayNumber where offset != min(8, dayNumber - 1) || dayNumber == 1 {
+            if let d = calendar.date(byAdding: .day, value: -offset, to: today) {
+                days.insert(Self.key(for: d, calendar: calendar))
+            }
+        }
+        fastedDays = days
+    }
+    #endif
+
     private enum Keys { static let days = "fasting.days" }
 }

@@ -4,8 +4,17 @@ struct WatchHomeView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var store: PrayerTimeStore
 
-    @State private var now = Date()
+    @State private var now = RamadanInfo.displayNow()
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    /// DEBUG `-uiTestNow`: geri sayım aynı "demo anı"na göre (Release'te 0).
+    private static var clockOffset: TimeInterval {
+        #if DEBUG
+        return UITestClock.offset
+        #else
+        return 0
+        #endif
+    }
 
     var body: some View {
         ScrollView {
@@ -17,7 +26,7 @@ struct WatchHomeView: View {
                         .lineLimit(1)
                 }
 
-                if let today = store.today {
+                if let today = store.schedule?.day(containing: now) {
                     nextPrayerCard(today)
                     todayList(today)
                 } else if store.isLoading {
@@ -34,7 +43,7 @@ struct WatchHomeView: View {
             }
             .padding(.horizontal, 4)
         }
-        .onReceive(timer) { now = $0 }
+        .onReceive(timer) { now = RamadanInfo.displayNow($0) }
         .task { await refresh() }
     }
 
@@ -44,7 +53,7 @@ struct WatchHomeView: View {
             VStack(spacing: 2) {
                 Text(next.prayer.displayName)
                     .font(.title3.bold())
-                Text(next.date, style: .timer)
+                Text(next.date.addingTimeInterval(-Self.clockOffset), style: .timer)
                     .font(.system(.body, design: .rounded).monospacedDigit())
                     .foregroundStyle(.tint)
                 Text(next.date, style: .time)

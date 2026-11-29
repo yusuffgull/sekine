@@ -11,6 +11,19 @@ struct SekineEntry: TimelineEntry {
     let todayTimes: [PrayerTime]
     /// Planın saat dilimi (saat metinleri cihazın değil, konumun saatiyle gösterilir).
     var timeZone: TimeZone = .current
+    /// DEBUG mağaza görseli ofseti (bkz. `DebugClock`); Release'te her zaman 0.
+    var clockOffset: TimeInterval = 0
+
+    /// Geri sayım hedefi gerçek saate göre: ofset varsa aynı kalan süreyi gösterir.
+    func timerTarget(_ d: Date) -> Date { d.addingTimeInterval(-clockOffset) }
+}
+
+private var widgetClockOffset: TimeInterval {
+    #if DEBUG
+    return DebugClock.offset
+    #else
+    return 0
+    #endif
 }
 
 struct SekineProvider: TimelineProvider {
@@ -29,12 +42,13 @@ struct SekineProvider: TimelineProvider {
 
         // Sonraki birkaç vakit sınırında yeni entry (next-prayer güncellensin).
         if let schedule = PrayerCache.load() {
+            let offset = widgetClockOffset
             let upcoming = schedule.days.flatMap(\.times)
-                .filter { $0.date > now }
+                .filter { $0.date > now.addingTimeInterval(offset) }
                 .sorted { $0.date < $1.date }
                 .prefix(6)
             for t in upcoming {
-                entries.append(makeEntry(at: t.date.addingTimeInterval(1)))
+                entries.append(makeEntry(at: t.date.addingTimeInterval(1 - offset)))
             }
         }
         completion(Timeline(entries: entries, policy: .atEnd))
@@ -45,11 +59,13 @@ struct SekineProvider: TimelineProvider {
             return SekineEntry(date: date, placeName: nil, nextPrayer: nil,
                                nextDate: nil, todayTimes: [])
         }
-        let next = schedule.nextTime(after: date)
-        let today = schedule.day(containing: date)?.times ?? []
+        let offset = widgetClockOffset
+        let logical = date.addingTimeInterval(offset)
+        let next = schedule.nextTime(after: logical)
+        let today = schedule.day(containing: logical)?.times ?? []
         return SekineEntry(date: date, placeName: schedule.placeName,
                            nextPrayer: next?.prayer, nextDate: next?.date, todayTimes: today,
-                           timeZone: schedule.timeZone)
+                           timeZone: schedule.timeZone, clockOffset: offset)
     }
 }
 
@@ -121,7 +137,7 @@ struct SekineWidgetEntryView: View {
                     .widgetAccentable()
                 HStack(spacing: 6) {
                     Text(hm(d)).font(.subheadline.bold().monospacedDigit())
-                    Text(d, style: .timer)
+                    Text(entry.timerTarget(d), style: .timer)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -146,7 +162,7 @@ struct SekineWidgetEntryView: View {
             }
             if let d = entry.nextDate {
                 Text(hm(d)).font(.title2.bold())
-                Text(d, style: .timer).font(.caption).foregroundStyle(.secondary)
+                Text(entry.timerTarget(d), style: .timer).font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("Vakit yok").font(.caption).foregroundStyle(.secondary)
             }
@@ -165,7 +181,7 @@ struct SekineWidgetEntryView: View {
                 if let name = entry.nextPrayer?.displayName, let d = entry.nextDate {
                     Text(name).font(.headline).foregroundStyle(accentColor)
                     Text(hm(d)).font(.title.bold())
-                    Text(d, style: .timer).font(.caption).foregroundStyle(.secondary)
+                    Text(entry.timerTarget(d), style: .timer).font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text("Vakit yok").foregroundStyle(.secondary)
                 }
