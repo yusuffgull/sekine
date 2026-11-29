@@ -121,6 +121,9 @@ struct SekineApp: App {
         if ProcessInfo.processInfo.arguments.contains("-uiTestForceLocationCheck") {
             settings.lastLocationCheckAt = nil
         }
+        if ProcessInfo.processInfo.arguments.contains("-uiTestRenderLiveActivity") {
+            LiveActivitySnapshot.write()
+        }
         #endif
         await notifications.refreshStatus()
         if let loc = settings.location {
@@ -211,6 +214,28 @@ extension RamadanFixture {
             defaults.set(data, forKey: "settings.location")
         }
         defaults.set(true, forKey: "settings.onboarded")
+    }
+}
+#endif
+
+#if DEBUG
+/// `-uiTestRenderLiveActivity`: iftar Live Activity'nin kilit ekranı gövdesini (gerçek
+/// `IftarLockScreenView`) mağaza görseli için PNG olarak Documents'a yazar. Sistem çerçevesi
+/// (kilit ekranı kartı / Dynamic Island) ekran görüntüsünde kompozisyonla eklenir.
+@MainActor
+enum LiveActivitySnapshot {
+    static func write() {
+        let view = IftarLockScreenView(dayNumber: 13, placeName: "İstanbul",
+                                       iftar: Date().addingTimeInterval(2 * 3600 + 45 * 60 + 12))
+            .frame(width: 370)
+            .environment(\.colorScheme, .dark)
+            .foregroundStyle(.white)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        guard let data = renderer.uiImage?.pngData(),
+              let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        else { return }
+        try? data.write(to: dir.appendingPathComponent("live-activity.png"))
     }
 }
 #endif
