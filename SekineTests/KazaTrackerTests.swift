@@ -115,4 +115,13 @@ final class KazaTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.completions(inLast: 7), 1)
         XCTAssertEqual(tracker.completions(inLast: 0), 0)
     }
+
+    // MARK: - Adlandırma
+
+    /// Kaza listesi namaz adını gösterir: İmsak bir vakittir, namazı "Sabah"tır.
+    func testKazaUsesSalahNamesNotTimeNames() {
+        XCTAssertEqual(KazaTracker.kazaPrayers.map(\.salahName),
+                       ["Sabah", "Öğle", "İkindi", "Akşam", "Yatsı"])
+        XCTAssertEqual(Prayer.fajr.displayName, "İmsak")   // vakit listesi değişmez
+    }
 }

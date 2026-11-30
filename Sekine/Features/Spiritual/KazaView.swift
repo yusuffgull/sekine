@@ -41,7 +41,7 @@ struct KazaView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .alert(
-            editingPrayer?.displayName ?? "",
+            editingPrayer?.salahName ?? "",
             isPresented: Binding(
                 get: { editingPrayer != nil },
                 set: { if !$0 { editingPrayer = nil } }
@@ -74,7 +74,7 @@ struct KazaView: View {
             Image(systemName: prayer.systemImage)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 26)
-            Text(prayer.displayName)
+            Text(prayer.salahName)
                 .foregroundStyle(Palette.textPrimary)
             Spacer()
             Button {
