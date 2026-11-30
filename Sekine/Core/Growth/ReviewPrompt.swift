@@ -1,4 +1,6 @@
 import Foundation
+import StoreKit
+import SwiftUI
 
 /// App Store puan isteme politikası (yalnızca iOS uygulaması).
 ///
@@ -6,6 +8,8 @@ import Foundation
 /// olmalı (aynı gün 5 açılış "düzenli kullanım" sayılmaz); sürüm başına en fazla bir kez sorulur.
 /// Olumlu bir anın hemen ardından (ör. tesbih turu bitince) bu eşikle sorulur; böyle bir an hiç
 /// yaşanmayan kullanıcılar için `fallbackActiveDays` farklı günden sonra açılışta sorulur.
+/// Olumlu anlar: tesbih turu bitti (`TesbihView`), Ramazan'da "Bugün oruç tuttum" işaretlendi
+/// (`RamadanCard`). Konum değişikliği uyarısı açıkken hiçbir yoldan sorulmaz.
 struct ReviewPrompt {
     static let minOpens = 5
     static let minActiveDays = 3
@@ -41,10 +45,37 @@ struct ReviewPrompt {
         return activeDayCount >= needed
     }
 
+    /// Olumlu an yolu: konum değişikliği uyarısı (modal) açık/bekliyorsa ASLA sorma — ikisi
+    /// aynı anda açılırsa rating diyalogu konum uyarısını yutuyor (bkz. `MainTabView`).
+    func shouldAskAtPositiveMoment(version: String, locationPromptPending: Bool) -> Bool {
+        guard !locationPromptPending else { return false }
+        return shouldAsk(version: version, positiveMoment: true)
+    }
+
     /// Yalnızca gerçekten sorduğumuzda yazılır; atladıysak sonraki fırsatta tekrar denenebilsin.
     func markAsked(version: String) { defaults.set(version, forKey: askedVersionKey) }
 
     static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+}
+
+extension ReviewPrompt {
+    /// Olumlu andan sonra (animasyon/haptic kesilmesin diye) kısa gecikmeyle sorar. Eşik ve
+    /// konum-uyarısı kapısı gecikmeden ÖNCE ve SONRA kontrol edilir; yalnız gerçekten
+    /// sorulduğunda `markAsked` yazılır.
+    @MainActor
+    static func askAfterPositiveMoment(
+        settings: AppSettings, requestReview: RequestReviewAction, delay: Duration = .seconds(1.2)
+    ) async {
+        let prompt = ReviewPrompt()
+        let version = currentVersion
+        guard prompt.shouldAskAtPositiveMoment(
+            version: version, locationPromptPending: settings.pendingLocationSuggestion != nil) else { return }
+        try? await Task.sleep(for: delay)
+        guard prompt.shouldAskAtPositiveMoment(
+            version: version, locationPromptPending: settings.pendingLocationSuggestion != nil) else { return }
+        prompt.markAsked(version: version)
+        requestReview()
     }
 }

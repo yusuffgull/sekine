@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 /// Ramazan modu kartı: Ramazan'da sahur/iftar geri sayımı, Ramazan öncesi (yüklü
 /// ~32 günlük pencere içinde) "Ramazan'a N gün kaldı" bandı. Hesap tamamen
@@ -7,6 +8,7 @@ import SwiftUI
 struct RamadanCard: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var fasting: FastingTracker
+    @Environment(\.requestReview) private var requestReview
     let schedule: PrayerSchedule
 
     var body: some View {
@@ -82,13 +84,19 @@ struct RamadanCard: View {
             Button {
                 fasting.toggle(now, calendar: cal)
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                // Oruç günü işaretlendi (geri alma değil): olumlu an → puan politikası (ReviewPrompt).
+                if fasting.isFasted(now, calendar: cal) {
+                    Task { await ReviewPrompt.askAfterPositiveMoment(settings: settings, requestReview: requestReview) }
+                }
             } label: {
-                Label(fasted ? "Bugün oruç tuttum ✓" : "Bugün oruç tuttum",
+                // İşaretli durumu ikon taşır (checkmark.circle.fill); metne ayrıca ✓ eklenmez.
+                Label("Bugün oruç tuttum",
                       systemImage: fasted ? "checkmark.circle.fill" : "circle")
                     .font(SekineFont.caption(settings.fontScale))
             }
             .buttonStyle(.bordered)
             .tint(Palette.gold)
+            .accessibilityAddTraits(fasted ? .isSelected : [])
             Text("Bu Ramazan: \(total) / \(fastingDay) gün")
                 .font(.footnote)
                 .foregroundStyle(Palette.textSecondary)

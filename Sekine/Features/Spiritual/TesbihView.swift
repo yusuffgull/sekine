@@ -97,14 +97,7 @@ struct TesbihView: View {
     /// Tur bitmesi olumlu bir an: eşik sağlanmışsa (en az 3 farklı gün) sistem puan penceresini
     /// biraz gecikmeyle ister, böylece tur animasyonunu/haptic'i kesmez.
     private func askForReviewAfterRound() {
-        let prompt = ReviewPrompt()
-        let version = ReviewPrompt.currentVersion
-        guard prompt.shouldAsk(version: version, positiveMoment: true) else { return }
-        prompt.markAsked(version: version)
-        Task {
-            try? await Task.sleep(for: .seconds(1.2))
-            requestReview()
-        }
+        Task { await ReviewPrompt.askAfterPositiveMoment(settings: settings, requestReview: requestReview) }
     }
 
     private func reset() {

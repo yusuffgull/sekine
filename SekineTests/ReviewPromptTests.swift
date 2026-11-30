@@ -46,4 +46,22 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertFalse(p.shouldAsk(version: "1.8", positiveMoment: true))
         XCTAssertTrue(p.shouldAsk(version: "1.9", positiveMoment: true), "yeni sürümde tekrar sorulabilir")
     }
+
+    func testPositiveMomentBlockedWhileLocationPromptPending() {
+        let p = ReviewPrompt(defaults: defaults)
+        for d in 1...3 { open(on: d, times: 2, p) }
+        XCTAssertTrue(p.shouldAskAtPositiveMoment(version: "1.11", locationPromptPending: false))
+        XCTAssertFalse(p.shouldAskAtPositiveMoment(version: "1.11", locationPromptPending: true),
+                       "konum uyarısı açıkken puan penceresi açılmaz")
+    }
+
+    func testPositiveMomentRespectsThresholdAndVersion() {
+        let p = ReviewPrompt(defaults: defaults)
+        open(on: 1, times: 5, p)
+        XCTAssertFalse(p.shouldAskAtPositiveMoment(version: "1.11", locationPromptPending: false), "tek gün yetmez")
+        open(on: 2, p); open(on: 3, p)
+        XCTAssertTrue(p.shouldAskAtPositiveMoment(version: "1.11", locationPromptPending: false))
+        p.markAsked(version: "1.11")
+        XCTAssertFalse(p.shouldAskAtPositiveMoment(version: "1.11", locationPromptPending: false), "sürüm başına bir kez")
+    }
 }

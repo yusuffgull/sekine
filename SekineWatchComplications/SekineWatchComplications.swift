@@ -9,6 +9,19 @@ struct SekineComplicationEntry: TimelineEntry {
     let nextDate: Date?
     /// Planın saat dilimi (saat metinleri cihazın değil, konumun saatiyle gösterilir).
     var timeZone: TimeZone = .current
+    /// DEBUG mağaza görseli ofseti (bkz. `DebugClock`); Release'te her zaman 0.
+    var clockOffset: TimeInterval = 0
+
+    /// Geri sayım hedefi gerçek saate göre: ofset varsa aynı kalan süreyi gösterir.
+    func timerTarget(_ d: Date) -> Date { d.addingTimeInterval(-clockOffset) }
+}
+
+private var complicationClockOffset: TimeInterval {
+    #if DEBUG
+    return DebugClock.offset
+    #else
+    return 0
+    #endif
 }
 
 struct SekineComplicationProvider: TimelineProvider {
@@ -26,12 +39,13 @@ struct SekineComplicationProvider: TimelineProvider {
 
         // Sonraki birkaç vakit sınırında yeni entry (next-prayer güncellensin).
         if let schedule = PrayerCache.load() {
+            let offset = complicationClockOffset
             let upcoming = schedule.days.flatMap(\.times)
-                .filter { $0.date > now }
+                .filter { $0.date > now.addingTimeInterval(offset) }
                 .sorted { $0.date < $1.date }
                 .prefix(6)
             for t in upcoming {
-                entries.append(makeEntry(at: t.date.addingTimeInterval(1)))
+                entries.append(makeEntry(at: t.date.addingTimeInterval(1 - offset)))
             }
         }
         completion(Timeline(entries: entries, policy: .atEnd))
@@ -43,9 +57,10 @@ struct SekineComplicationProvider: TimelineProvider {
         guard let schedule = PrayerCache.load() else {
             return SekineComplicationEntry(date: date, nextPrayer: nil, nextDate: nil)
         }
-        let next = schedule.nextTime(after: date)
+        let offset = complicationClockOffset
+        let next = schedule.nextTime(after: date.addingTimeInterval(offset))
         return SekineComplicationEntry(date: date, nextPrayer: next?.prayer, nextDate: next?.date,
-                                        timeZone: schedule.timeZone)
+                                        timeZone: schedule.timeZone, clockOffset: offset)
     }
 }
 
@@ -86,7 +101,7 @@ struct SekineComplicationView: View {
                     .widgetAccentable()
                 HStack(spacing: 6) {
                     Text(hm(d)).font(.subheadline.bold().monospacedDigit())
-                    Text(d, style: .timer)
+                    Text(entry.timerTarget(d), style: .timer)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }

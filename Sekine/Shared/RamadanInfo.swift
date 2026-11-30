@@ -92,6 +92,21 @@ struct RamadanInfo: Equatable {
         return tomorrow.hicriMonth == 10 && tomorrow.hicriDay == 1
     }
 
+    /// Ana ekranda Ramazan kartı ile "Sonraki vakit" kartı AYNI anı mı sayıyor (iftar = Akşam,
+    /// sahur sonu = İmsak)? Öyleyse büyük geri sayım yalnızca Ramazan kartında kalır; sonraki
+    /// vakit kartı vakti sayaçsız gösterir (aynı sayaç alt alta iki kez görünmesin).
+    static func sharesCountdownTarget(_ info: RamadanInfo?, nextPrayerDate: Date?) -> Bool {
+        guard let info, let nextPrayerDate else { return false }
+        return abs(info.target.timeIntervalSince(nextPrayerDate)) < 1
+    }
+
+    /// Bugün (planın saat diliminde) Diyanet hicri verisine göre Ramazan mı? Hicri veri yalnız
+    /// Diyanet kaynağında dolu → Aladhan/yerel hesapta ya da veri yoksa false (asla tahmin yok).
+    static func isRamadanToday(schedule: PrayerSchedule, now: Date) -> Bool {
+        guard let today = schedule.day(containing: now) else { return false }
+        return today.hicriMonth == ramadanHicriMonth && today.hicriDay != nil
+    }
+
     /// Planın saat diliminde `now`'ın TAM ertesi takvim günü (planda yoksa nil).
     private static func nextCalendarDay(after now: Date, in schedule: PrayerSchedule) -> PrayerDay? {
         var cal = Calendar(identifier: .gregorian)
@@ -176,7 +191,9 @@ enum UITestClock {
 /// (Şaban 20 → Ramazan → 1 Şevval sonrası, Europe/Istanbul) ve PAYLAŞILAN önbelleğe yazar
 /// (widget de okur). Senaryolar: standard (29 gün, 1 Şevval = 9 Mar), thirty (30 gün,
 /// 1 Şevval = 10 Mar), nohicri (hicri alanlar nil), notomorrow (plan 8 Mar'da biter),
-/// gap (7 Şub'ın ertesi günü 8 Şub planda yok, 9 Şub'dan devam eder).
+/// gap (7 Şub'ın ertesi günü 8 Şub planda yok, 9 Şub'dan devam eder), istanbul (standard
+/// ile aynı takvim, ama vakitler güne göre değişen gerçekçi hesap — mağaza görselleri için;
+/// hesabı uygulama hedefi `realisticTimes` ile sağlar, yoksa sabit vakitlere düşer).
 /// Kullanım: `-uiTestRamadanFixture standard -uiTestNow 2027-02-07T20:00:00+03:00`.
 ///
 /// SINIR (bilinçli): bu argümanlar yalnızca ANA UYGULAMA sürecine verilir; widget/Live Activity
@@ -195,12 +212,16 @@ enum RamadanFixture {
     /// Bellek içi kopya: store gerçek ağdan yenilerse görünüm yine fixture'ı kullanır.
     static let schedule: PrayerSchedule? = scenario.flatMap { build(scenario: $0) }
 
+    /// `istanbul` senaryosu için günün vakitleri (gün başı, saat dilimi → 6 vakit). Paylaşılan
+    /// kodda Adhan yok; uygulama hedefi `schedule`'a ilk erişimden ÖNCE atar.
+    static var realisticTimes: ((Date, TimeZone) -> [PrayerTime]?)?
+
     static func installIfRequested() {
         if let schedule { PrayerCache.save(schedule) }
     }
 
     static func build(scenario: String) -> PrayerSchedule? {
-        let known = ["standard", "thirty", "nohicri", "notomorrow", "gap"]
+        let known = ["standard", "thirty", "nohicri", "notomorrow", "gap", "istanbul"]
         guard known.contains(scenario) else { return nil }
         let tz = TimeZone(identifier: "Europe/Istanbul")!
         var cal = Calendar(identifier: .gregorian)
@@ -224,10 +245,12 @@ enum RamadanFixture {
             if scenario == "notomorrow", offset > 38 { break }       // 8 Mar son gün
             if scenario == "gap", offset == 10 { continue }          // 8 Şub yok
             func t(_ p: Prayer, _ h: Int, _ m: Int) -> PrayerTime { PrayerTime(prayer: p, date: at(start, h, m)) }
+            let fixed = [t(.fajr, 5, 45), t(.sunrise, 7, 10), t(.dhuhr, 13, 15),
+                         t(.asr, 16, 10), t(.maghrib, 18, 20), t(.isha, 19, 40)]
+            let times = scenario == "istanbul" ? (realisticTimes?(start, tz) ?? fixed) : fixed
             days.append(PrayerDay(
                 dayStart: start,
-                times: [t(.fajr, 5, 45), t(.sunrise, 7, 10), t(.dhuhr, 13, 15),
-                        t(.asr, 16, 10), t(.maghrib, 18, 20), t(.isha, 19, 40)],
+                times: times,
                 hicriDate: scenario == "nohicri" ? nil : "\(day) \(monthNames[month] ?? "") 1448",
                 hicriMonth: scenario == "nohicri" ? nil : month,
                 hicriDay: scenario == "nohicri" ? nil : day))

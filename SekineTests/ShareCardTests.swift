@@ -31,4 +31,13 @@ final class ShareCardTests: XCTestCase {
         XCTAssertEqual(ShareCardView.label(.maghrib, ramadan: false), "Akşam")
         XCTAssertEqual(ShareCardView.label(.dhuhr, ramadan: true), "Öğle")
     }
+
+    func testShareMessageCarriesAppStoreURLAndFreeHint() {
+        let text = ShareCopy.message("Bugünün namaz vakitleri")
+        XCTAssertTrue(text.hasPrefix("Bugünün namaz vakitleri"))
+        XCTAssertTrue(text.contains("https://apps.apple.com/app/id6796900944"))
+        XCTAssertTrue(text.contains("App Store'da ücretsiz"))
+        XCTAssertTrue(ShareCopy.footerHint.contains("App Store'da ücretsiz"))
+        XCTAssertTrue(ShareCopy.footerTitle.hasPrefix("Sekine"))
+    }
 }

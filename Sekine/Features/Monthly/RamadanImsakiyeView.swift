@@ -47,7 +47,7 @@ struct RamadanImsakiyeView: View {
     private func rowView(_ row: RamadanImsakiye.Row) -> some View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = row.timeZone
-        let isToday = cal.isDateInToday(row.date)
+        let isToday = cal.isDate(row.date, inSameDayAs: RamadanInfo.displayNow())
         let timeFmt = MonthlyView.formatter("HH:mm", row.timeZone)
         let dateFmt = MonthlyView.formatter("d MMM EEE", row.timeZone)
         let soft = row.isDateEstimated || row.isTimeApproximate
@@ -77,7 +77,7 @@ struct RamadanImsakiyeView: View {
         if let shareImage {
             ShareLink(
                 item: Image(uiImage: shareImage),
-                message: Text("Ramazan imsakiyesi — Sekine, reklamsız ve takipsiz: \(SettingsView.appStoreURL().absoluteString)"),
+                message: Text(ShareCopy.message("Ramazan imsakiyesi")),
                 preview: SharePreview("Ramazan imsakiyesi", image: Image(uiImage: shareImage))
             ) {
                 Label("İmsakiyeyi paylaş", systemImage: "square.and.arrow.up")
@@ -139,18 +139,14 @@ struct RamadanImsakiyeCardView: View {
 
             Spacer(minLength: 12)
 
-            VStack(spacing: 6) {
+            VStack(spacing: 18) {
+                // ≈ notu tablonun hemen altında (veriye ait); alt bilgi ayraçla ondan ayrılır.
                 if imsakiye.hasEstimates {
                     Text("≈ tahmindir (±1 gün); Diyanet takvimi esastır.")
                         .font(.system(size: 26, weight: .regular, design: .rounded))
                         .foregroundStyle(.white.opacity(0.7))
                 }
-                Text("Sekine · Reklamsız, takipsiz namaz vakitleri")
-                    .font(.system(size: 32, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                Text("App Store'da “Sekine: Ezan ve Namaz Vakti”")
-                    .font(.system(size: 28, weight: .regular, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.7))
+                ShareCardFooter(titleSize: 32, hintSize: 26)
             }
             .padding(.bottom, 36)
         }

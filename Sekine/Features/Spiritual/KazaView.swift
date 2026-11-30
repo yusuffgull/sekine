@@ -37,11 +37,14 @@ struct KazaView: View {
                 }
             }
         }
+        // Uygulamanın diğer ekranları gibi marka zemini (sistem grisi değil).
+        .scrollContentBackground(.hidden)
+        .background(Palette.background.ignoresSafeArea())
         .navigationTitle("Kaza Takibi")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .alert(
-            editingPrayer?.displayName ?? "",
+            editingPrayer?.salahName ?? "",
             isPresented: Binding(
                 get: { editingPrayer != nil },
                 set: { if !$0 { editingPrayer = nil } }
@@ -74,8 +77,11 @@ struct KazaView: View {
             Image(systemName: prayer.systemImage)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 26)
-            Text(prayer.displayName)
+            Text(prayer.salahName)
                 .foregroundStyle(Palette.textPrimary)
+                // Ayırıcı her satırda namaz adından başlasın (sun.min.fill gibi dar ikonlarda
+                // sistem tahmini satırı tam genişliğe çekiyordu).
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             Spacer()
             Button {
                 editingPrayer = prayer

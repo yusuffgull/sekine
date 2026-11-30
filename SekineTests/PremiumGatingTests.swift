@@ -175,6 +175,43 @@ final class PaywallDisclosureTests: XCTestCase {
         XCTAssertFalse(text.contains("deneme bitiminde"))
         XCTAssertTrue(text.contains("en az 24 saat önce iptal"))
     }
+    func testDisclosureDoesNotClaimFamilySharing() {
+        // Aile Paylaşımı ürün başına StoreKit isFamilyShareable'dan gösterilir, burada değil.
+        for trial in ["7 gün ücretsiz deneme", nil] as [String?] {
+            let text = PaywallView.renewalDisclosure(trialLabel: trial, price: "₺249,99")
+            XCTAssertFalse(text.lowercased(with: Locale(identifier: "tr_TR")).contains("aile"))
+            XCTAssertTrue(text.contains("otomatik yenilenir"))
+        }
+    }
+}
+
+/// Ömürlük değer notu: iki StoreKit fiyatından, oran ≥ 2 iken "≈ N yıllık abonelik fiyatına".
+final class PaywallValueNoteTests: XCTestCase {
+    private func note(_ lifetime: String, _ yearly: String) -> String? {
+        PaywallView.lifetimeValueNote(lifetimePrice: Decimal(string: lifetime)!,
+                                      yearlyPrice: Decimal(string: yearly)!)
+    }
+    func testTurkeyPricesGiveFourYears() {
+        XCTAssertEqual(note("999.99", "249.99"), "≈ 4 yıllık abonelik fiyatına")
+    }
+    func testEuroPricesGiveThreeYears() {
+        XCTAssertEqual(note("29.99", "9.99"), "≈ 3 yıllık abonelik fiyatına")
+    }
+    func testRoundsToNearestYear() {
+        XCTAssertEqual(note("360", "100"), "≈ 4 yıllık abonelik fiyatına")
+        XCTAssertEqual(note("240", "100"), "≈ 2 yıllık abonelik fiyatına")
+    }
+    func testExactlyTwoIsShown() {
+        XCTAssertEqual(note("200", "100"), "≈ 2 yıllık abonelik fiyatına")
+    }
+    func testBelowTwoIsHidden() {
+        XCTAssertNil(note("199.99", "100"))
+        XCTAssertNil(note("4.99", "149.99"), "ömürlük yıllıktan ucuzsa değer iddiası yok")
+    }
+    func testInvalidPricesAreHidden() {
+        XCTAssertNil(note("999.99", "0"))
+        XCTAssertNil(note("0", "249.99"))
+    }
 }
 
 #if DEBUG

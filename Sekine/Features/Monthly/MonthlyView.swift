@@ -6,6 +6,8 @@ struct MonthlyView: View {
     @StateObject private var approx = ApproxCalendarStore()
 
     @State private var monthOffset = MonthlyView.initialMonthOffset
+    /// DEBUG'da mağaza görseli için imsakiye doğrudan açılır (`-uiTestOpenImsakiye`).
+    @State private var openImsakiye = MonthlyView.initialOpenImsakiye
 
     /// DEBUG'da ekran görüntüsü/doğrulama için başlangıç ayı (`-uiTestMonthOffset 4`).
     private static var initialMonthOffset: Int {
@@ -14,6 +16,23 @@ struct MonthlyView: View {
         if let i = args.firstIndex(of: "-uiTestMonthOffset"), i + 1 < args.count, let n = Int(args[i + 1]) { return n }
         #endif
         return 0
+    }
+
+    private static var initialOpenImsakiye: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-uiTestOpenImsakiye")
+        #else
+        return false
+        #endif
+    }
+
+    /// Aylık tablonun kesin planı. DEBUG'da `-uiTestRamadanFixture` varsa ana ekranla aynı
+    /// fixture planı (ağdan gelen gerçek plan görseli bozmasın).
+    private var exactSchedule: PrayerSchedule? {
+        #if DEBUG
+        if let fixture = RamadanFixture.schedule { return fixture }
+        #endif
+        return store.schedule
     }
 
     var body: some View {
@@ -58,6 +77,10 @@ struct MonthlyView: View {
                         .disabled(!canGoNext)
                 }
             }
+            .navigationDestination(isPresented: $openImsakiye) {
+                RamadanImsakiyeView(imsakiye: ramadanImsakiye,
+                                    placeName: settings.location?.name ?? store.schedule?.placeName ?? "")
+            }
             .task {
                 // Vakit yükleme kullanıcının işi değil: konum varsa otomatik yükle.
                 if store.schedule == nil, let loc = settings.location {
@@ -86,7 +109,7 @@ struct MonthlyView: View {
 
     /// Kesin + yaklaşık günler (kesin veri yoksa hiçbiri gösterilmez).
     private var entries: [MonthlyEntry] {
-        guard let schedule = store.schedule else { return [] }
+        guard let schedule = exactSchedule else { return [] }
         var approxDays: [PrayerDay] = []
         var approxTZ = schedule.timeZone
         // Yaklaşık takvim yalnızca aktif konuma aitse kullanılır (eski konumun verisi karışmasın).
@@ -111,7 +134,7 @@ struct MonthlyView: View {
     private func currentMonthKey() -> Int {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = store.schedule?.timeZone ?? .current
-        let c = cal.dateComponents([.year, .month], from: Date())
+        let c = cal.dateComponents([.year, .month], from: RamadanInfo.displayNow())
         return c.year! * 12 + (c.month! - 1)
     }
 
@@ -144,7 +167,7 @@ struct MonthlyView: View {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = entry.timeZone
         let day = entry.day
-        let isToday = cal.isDateInToday(day.dayStart)
+        let isToday = cal.isDate(day.dayStart, inSameDayAs: RamadanInfo.displayNow())
         let timeFmt = Self.formatter("HH:mm", entry.timeZone)
         let dayFmt = Self.formatter("d EEE", entry.timeZone)
         return HStack(spacing: 4) {
@@ -187,7 +210,8 @@ struct MonthlyView: View {
     private var monthTitle: String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = store.schedule?.timeZone ?? .current
-        let base = cal.date(byAdding: .month, value: monthOffset, to: Date()) ?? Date()
+        let now = RamadanInfo.displayNow()
+        let base = cal.date(byAdding: .month, value: monthOffset, to: now) ?? now
         return Self.formatter("MMMM yyyy", cal.timeZone).string(from: base)
     }
 

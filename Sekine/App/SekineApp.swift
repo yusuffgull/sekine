@@ -1,5 +1,8 @@
 import SwiftUI
 import CoreLocation
+#if DEBUG
+import Adhan
+#endif
 
 @main
 struct SekineApp: App {
@@ -32,6 +35,7 @@ struct SekineApp: App {
     /// `BackgroundRefresh.register(scheduler:)` çağrılmadan ÖNCE garantili olarak tamamlanır.
     init() {
         #if DEBUG
+        RamadanFixture.realisticTimes = RamadanFixture.adhanTimes
         RamadanFixture.installIfRequested()   // store init'inden ÖNCE: önbelleği okusun
         RamadanFixture.installSelectedLocation()
         #endif
@@ -105,6 +109,12 @@ struct SekineApp: App {
                                               longitude: 28.9784, diyanetDistrictID: "9541")
             settings.hasCompletedOnboarding = true
         }
+        // Diaspora görseli: gerçek Diyanet Berlin verisi (ezanvakti ilçe 11002).
+        if ProcessInfo.processInfo.arguments.contains("-uiTestSeedBerlin") {
+            settings.location = SavedLocation(name: "Berlin", latitude: 52.5200,
+                                              longitude: 13.4050, diyanetDistrictID: "11002")
+            settings.hasCompletedOnboarding = true
+        }
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-uiTestFontScale"), i + 1 < args.count,
            let scale = FontScale(rawValue: args[i + 1]) {
@@ -117,6 +127,22 @@ struct SekineApp: App {
         if ProcessInfo.processInfo.arguments.contains("-uiTestForceLocationCheck") {
             settings.lastLocationCheckAt = nil
         }
+        if ProcessInfo.processInfo.arguments.contains("-uiTestRenderLiveActivity") {
+            LiveActivitySnapshot.write()
+        }
+        if ProcessInfo.processInfo.arguments.contains("-uiTestSeedFasting"),
+           let plan = RamadanFixture.schedule,
+           let day = plan.day(containing: RamadanInfo.displayNow()), let n = day.hicriDay {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = plan.timeZone
+            fasting.seedForUITest(today: RamadanInfo.displayNow(), dayNumber: n, calendar: cal)
+        }
+        if let i = args.firstIndex(of: "-uiTestNotificationSound"), i + 1 < args.count,
+           NotificationSound(rawValue: args[i + 1]) != nil {
+            settings.notificationSound = args[i + 1]
+        }
+        // Widget'lar da aynı "demo anı"nı göstersin (yalnızca DEBUG; bkz. DebugClock).
+        DebugClock.publish(offset: UITestClock.offset)
         #endif
         await notifications.refreshStatus()
         if let loc = settings.location {
@@ -177,6 +203,20 @@ struct SekineApp: App {
 
 #if DEBUG
 extension RamadanFixture {
+    /// `istanbul` senaryosu: fixture konumu için Adhan (Turkey metodu) ile günlük vakitler.
+    /// Yalnızca görsel gerçekçilik içindir (Diyanet tablosundan birkaç dakika sapabilir).
+    static func adhanTimes(dayStart: Date, timeZone: TimeZone) -> [PrayerTime]? {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let dc = cal.dateComponents([.year, .month, .day], from: dayStart)
+        guard let pt = PrayerTimes(coordinates: Coordinates(latitude: 41.0082, longitude: 28.9784),
+                                   date: dc, calculationParameters: CalculationMethod.turkey.params)
+        else { return nil }
+        return [.init(prayer: .fajr, date: pt.fajr), .init(prayer: .sunrise, date: pt.sunrise),
+                .init(prayer: .dhuhr, date: pt.dhuhr), .init(prayer: .asr, date: pt.asr),
+                .init(prayer: .maghrib, date: pt.maghrib), .init(prayer: .isha, date: pt.isha)]
+    }
+
     /// Fixture planının ait olduğu konum (plan ile aynı ad/koordinat/ilçe).
     static func location(for schedule: PrayerSchedule) -> SavedLocation {
         SavedLocation(name: schedule.placeName, latitude: schedule.latitude,
@@ -193,6 +233,36 @@ extension RamadanFixture {
             defaults.set(data, forKey: "settings.location")
         }
         defaults.set(true, forKey: "settings.onboarded")
+    }
+}
+#endif
+
+#if DEBUG
+/// `-uiTestRenderLiveActivity`: iftar Live Activity'nin kilit ekranı gövdesini (gerçek
+/// `IftarLockScreenView`) mağaza görseli için PNG olarak Documents'a yazar. Sistem çerçevesi
+/// (kilit ekranı kartı / Dynamic Island) ekran görüntüsünde kompozisyonla eklenir.
+@MainActor
+enum LiveActivitySnapshot {
+    static func write() {
+        // Fixture + `-uiTestNow` varsa ana ekranla aynı an: kalan süre = o günün akşamı − şimdi.
+        var dayNumber = 13
+        var remaining: TimeInterval = 2 * 3600 + 45 * 60
+        if let plan = RamadanFixture.schedule, let day = plan.day(containing: RamadanInfo.displayNow()),
+           let maghrib = day.time(for: .maghrib) {
+            dayNumber = day.hicriDay ?? dayNumber
+            remaining = maghrib.timeIntervalSince(RamadanInfo.displayNow())
+        }
+        let view = IftarLockScreenView(dayNumber: dayNumber, placeName: "İstanbul",
+                                       iftar: Date().addingTimeInterval(remaining))
+            .frame(width: 370)
+            .environment(\.colorScheme, .dark)
+            .foregroundStyle(.white)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        guard let data = renderer.uiImage?.pngData(),
+              let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        else { return }
+        try? data.write(to: dir.appendingPathComponent("live-activity.png"))
     }
 }
 #endif

@@ -45,6 +45,15 @@ final class QiblaManager: NSObject, ObservableObject {
             manager.requestLocation()
         }
 
+        #if DEBUG
+        // Mağaza görseli: simülatörde pusula yok; sabit cihaz yönü (`-uiTestHeading 152`).
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-uiTestHeading"), i + 1 < args.count, let h = Double(args[i + 1]) {
+            heading = h
+            headingAvailable = true
+            return
+        }
+        #endif
         if CLLocationManager.headingAvailable() {
             manager.startUpdatingHeading()
         }
