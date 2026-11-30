@@ -4,7 +4,8 @@
 # Sources (all in git):
 #   store/screenshots/raw-*.png         6.9" raw captures — re-capture with
 #                                       scripts/capture-store-raw.sh (+ raw-widgets-home.png by hand)
-#   store/screenshots-watch/watch-home.png  Watch capture (422x514)
+#   store/screenshots-watch/watch-home.png  Watch capture (422x514) at the same demo moment
+#                                       (its simulator clock is covered with 10:30 in 4-watch.html)
 #   fastlane/html-screens/frames/       one HTML file per frame + base.css + panorama.svg
 #                                       (frames 1-3 share one 3960px panorama: day -> iftar -> night,
 #                                       with the gold "day arc" signature line and six vakit dots)
@@ -20,12 +21,13 @@ cd "$(dirname "$0")/.."
 frames=fastlane/html-screens/frames
 work=fastlane/html-screens/rendered
 mkdir -p "$frames/assets" "$work" store/screenshots-marketing store/screenshots-marketing-6.5
-cp store/screenshots/raw-*.png store/screenshots-watch/watch-home.png "$frames/assets/"
+cp store/screenshots/raw-*.png store/screenshots-watch/watch-home.png \
+   Sekine/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png "$frames/assets/"
 
 # Replace the previous set entirely (names changed with the 1.11 redesign).
 rm -f store/screenshots-marketing/*.png store/screenshots-marketing-6.5/*.png
 
-for f in 1-hero 2-ramazan 3-widget 4-watch 5-live-activity 6-kible 7-aylik 8-kaza; do
+for f in 1-hero 2-ramazan 3-widget 4-watch 5-bildirim 6-kible 7-aylik 8-kaza; do
   swift scripts/html-to-png.swift "$frames/$f.html" "$work/$f.png" 1320 2868
   # WKWebView snapshots at the display's backing scale (2x); normalize to exact ASC sizes.
   sips -z 2868 1320 "$work/$f.png" --out "store/screenshots-marketing/$f.png" >/dev/null

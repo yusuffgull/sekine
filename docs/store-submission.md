@@ -53,15 +53,23 @@ tekrarlanan adımların ve değişmeyen referans bilgilerin listesi.
   görünür.
 
 ## 1.11 mağaza görselleri (2026-11-30, 8 kare)
-- Ham: `scripts/capture-store-raw.sh <udid> <Sekine.app>` (iPhone 17 Pro Max sim, 9:41) →
-  `store/screenshots/raw-*.png`. Ramazan kareleri DEBUG `-uiTestRamadanFixture istanbul`
-  (2027, Adhan/Turkey ile günlük değişen vakitler) + `-uiTestNow 2027-02-20T16:05:00+03:00`.
-  `raw-widgets-home.png` elle çekildi (widget'lar simülatör ana ekranına eklenip). Live Activity
-  gövdesi gerçek `IftarLockScreenView`'un ImageRenderer çıktısı (`-uiTestRenderLiveActivity`);
-  kilit ekranı ve Dynamic Island çerçevesi HTML kompozisyon.
+- Ham: `scripts/capture-store-raw.sh <udid> <Sekine.app>` (iPhone 17 Pro Max sim) →
+  `store/screenshots/raw-*.png`. Tek demo anı: günlük kareler (1, 3, 4, 6, 7, 8) gerçek Diyanet
+  İstanbul verisiyle `-uiTestNow 2026-12-10T10:30:00+03:00` (durum çubuğu 10:30, sıradaki Öğle
+  13:02, ~2 sa 31 dk). Ramazan kareleri (2, 5) DEBUG `-uiTestRamadanFixture istanbul` +
+  `-uiTestNow 2027-02-20T16:30:00+03:00` + `-uiTestSeedFasting` (13. gün, 12 / 13, "Bugün oruç
+  tuttum ✓", iftar 18:51). Uygulama DEBUG'da ofseti App Group'a yazar (`DebugClock`), widget ve
+  Watch komplikasyonları aynı geri sayımı gösterir; `raw-widgets-home.png` widget'lar ana ekrana
+  elle eklendikten sonra script bitiminde çekilir. Watch: Ultra 3 sim, `-uiTestSeedIstanbul
+  -uiTestForcePremium -uiTestNow …` → `store/screenshots-watch/watch-home.png` (watchOS sim saati
+  değiştirilemediği için 4-watch.html saati 10:30 ile kapatır).
+- 5-bildirim: kilit ekranı HTML kompozisyon — gerçek `IftarLockScreenView` render'ı (Live
+  Activity, Dynamic Island'da eşzamanlı değil) + RollingScheduler'ın gerçek İkindi metni +
+  Ayarlar'dan "Hafif Çıngırak" ses seçimi. Ezan sesi (`ezan.caf`) henüz pakette yok; görselde
+  ezan sesi vaadi YOK.
 - Pazarlama: `scripts/generate-store-screenshots.sh` → `fastlane/html-screens/frames/*.html`
   (1–3 tek panorama: gündüz → iftar → gece, altın "gün yayı" imzası). ASC sırası:
-  1-hero, 2-ramazan, 3-widget, 4-watch, 5-live-activity, 6-kible, 7-aylik, 8-kaza.
+  1-hero, 2-ramazan, 3-widget, 4-watch, 5-bildirim, 6-kible, 7-aylik, 8-kaza.
   Ramazan kareleri (2, 5) sezon dışında da gösterilebilir; tarih 2027 Ramazan'ıdır.
 
 ## Mağaza metinleri

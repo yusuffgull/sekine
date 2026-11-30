@@ -1,11 +1,13 @@
 #!/bin/sh
 # Captures the raw 6.9" (1320x2868) screens used by generate-store-screenshots.sh from a
-# DEBUG build on an iPhone 17 Pro Max simulator. Status bar is pinned to 9:41 / full battery.
+# DEBUG build on an iPhone 17 Pro Max simulator. Status bar is pinned to the demo moment / full battery.
 # Usage: scripts/capture-store-raw.sh <simulator-udid> <path/to/Debug-iphonesimulator/Sekine.app>
 #
 # Data: real Diyanet İstanbul data for the everyday screens (-uiTestSeedIstanbul, needs
-# network); Ramadan screens use the DEBUG `istanbul` fixture (2027 Ramadan, Adhan-computed
-# times) pinned to 20 Feb 2027 16:05, so dates/hicri/times are mutually consistent.
+# network) at 10 Dec 2026 10:30; Ramadan screens use the DEBUG `istanbul` fixture (2027
+# Ramadan, Adhan-computed times) pinned to 20 Feb 2027 16:30, so dates/hicri/times agree.
+# The app publishes the -uiTestNow offset to the App Group (DEBUG), so widgets left on the
+# springboard after this script show the same countdown as the app.
 # Widgets on the springboard / lock screen cannot be added headlessly: they are captured by
 # hand (see docs/store-submission.md) into store/screenshots/raw-widgets-*.png.
 set -e
@@ -21,8 +23,8 @@ mkdir -p "$OUT"
 xcrun simctl bootstatus "$SIM" -b >/dev/null
 xcrun simctl uninstall "$SIM" "$BID" 2>/dev/null || true   # clean state every run
 xcrun simctl install "$SIM" "$APP"
-xcrun simctl status_bar "$SIM" override --time "9:41" --batteryState charged --batteryLevel 100 \
-  --cellularBars 4 --wifiBars 3 --dataNetwork wifi --operatorName ""
+bar() { xcrun simctl status_bar "$SIM" override --time "$1" --batteryState charged --batteryLevel 100 \
+  --cellularBars 4 --wifiBars 3 --dataNetwork wifi --operatorName ""; }
 
 shot() { # name, wait-seconds, launch args...
   name="$1"; wait="$2"; shift 2
@@ -34,24 +36,41 @@ shot() { # name, wait-seconds, launch args...
   echo "captured $name"
 }
 
-R="-uiTestRamadanFixture istanbul -uiTestNow 2027-02-20T16:05:00+03:00"
-shot raw-home     12 -uiTestSeedIstanbul -uiTestTab home
-shot raw-monthly  14 -uiTestSeedIstanbul -uiTestTab monthly -uiTestMonthOffset 1
-shot raw-qibla     8 -uiTestSeedIstanbul -uiTestTab qibla
-shot raw-kaza      8 -uiTestSeedIstanbul -uiTestSeedKaza -uiTestTab spiritual -uiTestShowKaza
+# One demo moment for every everyday frame (status bar, app, widgets and watch agree):
+# 10 Dec 2026 10:30 İstanbul -> next prayer Öğle. Ramadan frames: 20 Feb 2027 16:30.
+D="-uiTestSeedIstanbul -uiTestNow 2026-12-10T10:30:00+03:00"
+R="-uiTestRamadanFixture istanbul -uiTestNow 2027-02-20T16:30:00+03:00 -uiTestSeedFasting"
+bar 16:30
 # shellcheck disable=SC2086
 shot raw-ramadan  10 $R -uiTestTab home
 # shellcheck disable=SC2086
-shot raw-imsakiye 10 $R -uiTestTab monthly -uiTestMonthOffset 3 -uiTestOpenImsakiye
-# Live Activity lock-screen body (real IftarLockScreenView via ImageRenderer, DEBUG only).
-shot raw-ignore    6 -uiTestSeedIstanbul -uiTestRenderLiveActivity
+shot raw-imsakiye 10 $R -uiTestTab monthly -uiTestOpenImsakiye
+# Live Activity lock-screen body (real IftarLockScreenView via ImageRenderer, DEBUG only),
+# remaining time = that day's Akşam - now. Rendered 10 s into 16:30, the same instant the
+# home capture above is taken (wait 10), so "2 sa 20 dk" and "2:20:50" agree.
+# shellcheck disable=SC2086
+shot raw-ignore    6 $(echo "$R" | sed 's/16:30:00/16:30:10/') -uiTestRenderLiveActivity
 rm -f "$OUT/raw-ignore.png"
 DATA=$(xcrun simctl get_app_container "$SIM" "$BID" data)
 cp "$DATA/Documents/live-activity.png" "$OUT/raw-live-activity.png"
-# The Ramadan fixture overwrote the shared widget cache: reinstall and leave real İstanbul
-# data behind, so springboard / lock-screen widgets can be captured next (by hand).
+# The Ramadan fixture overwrites the shared widget cache: reinstall, then capture the
+# everyday screens with real İstanbul data and leave that state behind for the widgets.
 xcrun simctl uninstall "$SIM" "$BID"
 xcrun simctl install "$SIM" "$APP"
-xcrun simctl launch "$SIM" "$BID" -growth.significantOpenCount 0 -uiTestSeedIstanbul >/dev/null
+bar 10:30
+# shellcheck disable=SC2086
+shot raw-home     12 $D -uiTestTab home
+# shellcheck disable=SC2086
+shot raw-monthly  14 $D -uiTestTab monthly
+# shellcheck disable=SC2086
+shot raw-qibla     8 $D -uiTestTab qibla -uiTestHeading 152
+# shellcheck disable=SC2086
+shot raw-kaza      8 $D -uiTestSeedKaza -uiTestTab spiritual -uiTestShowKaza
+# shellcheck disable=SC2086
+shot raw-settings  8 $D -uiTestNotificationSound chime -uiTestTab settings -uiTestScrollTo notifications
+# Leave the app on Bugün at the demo moment; add the widgets by hand now (see
+# docs/store-submission.md) and capture raw-widgets-home.png within a minute or two.
+# shellcheck disable=SC2086
+xcrun simctl launch "$SIM" "$BID" -growth.significantOpenCount 0 $D >/dev/null
 sleep 10
 echo "OK: raw captures in $OUT"
