@@ -65,9 +65,17 @@ shot raw-monthly  14 $D -uiTestTab monthly
 # shellcheck disable=SC2086
 shot raw-qibla     8 $D -uiTestTab qibla -uiTestHeading 152
 # shellcheck disable=SC2086
-shot raw-kaza      8 $D -uiTestSeedKaza -uiTestTab spiritual -uiTestShowKaza
+shot raw-kaza      8 $D -uiTestSeedKaza -uiTestTab spiritual -uiTestShowKaza -uiTestFontScale large
 # shellcheck disable=SC2086
 shot raw-settings  8 $D -uiTestNotificationSound chime -uiTestTab settings -uiTestScrollTo notifications
+# Diaspora: real Diyanet Berlin data (ezanvakti district 11002), same date at 10:30 local.
+# shellcheck disable=SC2086
+shot raw-home-berlin    14 -uiTestSeedBerlin -uiTestNow 2026-12-10T10:30:00+01:00 -uiTestTab home
+# shellcheck disable=SC2086
+shot raw-monthly-berlin 10 -uiTestSeedBerlin -uiTestNow 2026-12-10T10:30:00+01:00 -uiTestTab monthly
+# Berlin replaced the saved location: reinstall so the widgets show İstanbul again.
+xcrun simctl uninstall "$SIM" "$BID"
+xcrun simctl install "$SIM" "$APP"
 # Leave the app on Bugün at the demo moment; add the widgets by hand now (see
 # docs/store-submission.md) and capture raw-widgets-home.png within a minute or two.
 # shellcheck disable=SC2086

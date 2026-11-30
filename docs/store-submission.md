@@ -54,23 +54,26 @@ tekrarlanan adımların ve değişmeyen referans bilgilerin listesi.
 
 ## 1.11 mağaza görselleri (2026-11-30, 8 kare)
 - Ham: `scripts/capture-store-raw.sh <udid> <Sekine.app>` (iPhone 17 Pro Max sim) →
-  `store/screenshots/raw-*.png`. Tek demo anı: günlük kareler (1, 3, 4, 6, 7, 8) gerçek Diyanet
+  `store/screenshots/raw-*.png`. Tek demo anı: günlük kareler (1, 4, 5, 6, 8; 7 Berlin) gerçek Diyanet
   İstanbul verisiyle `-uiTestNow 2026-12-10T10:30:00+03:00` (durum çubuğu 10:30, sıradaki Öğle
-  13:02, ~2 sa 31 dk). Ramazan kareleri (2, 5) DEBUG `-uiTestRamadanFixture istanbul` +
+  13:02, ~2 sa 31 dk). Ramazan kareleri (2, 3) DEBUG `-uiTestRamadanFixture istanbul` +
   `-uiTestNow 2027-02-20T16:30:00+03:00` + `-uiTestSeedFasting` (13. gün, 12 / 13, "Bugün oruç
   tuttum ✓", iftar 18:51). Uygulama DEBUG'da ofseti App Group'a yazar (`DebugClock`), widget ve
   Watch komplikasyonları aynı geri sayımı gösterir; `raw-widgets-home.png` widget'lar ana ekrana
   elle eklendikten sonra script bitiminde çekilir. Watch: Ultra 3 sim, `-uiTestSeedIstanbul
   -uiTestForcePremium -uiTestNow …` → `store/screenshots-watch/watch-home.png` (watchOS sim saati
-  değiştirilemediği için 4-watch.html saati 10:30 ile kapatır).
-- 5-bildirim: kilit ekranı HTML kompozisyon — gerçek `IftarLockScreenView` render'ı (Live
+  değiştirilemediği için 5-watch.html saati 10:30 ile kapatır).
+- 3-bildirim: kilit ekranı HTML kompozisyon — gerçek `IftarLockScreenView` render'ı (Live
   Activity, Dynamic Island'da eşzamanlı değil) + RollingScheduler'ın gerçek İkindi metni +
-  Ayarlar'dan "Hafif Çıngırak" ses seçimi. Ezan sesi (`ezan.caf`) henüz pakette yok; görselde
+  Ayarlar'dan "Hafif Çıngırak" ses seçimi (telefonun dışında ayrı panel). Ezan sesi (`ezan.caf`) henüz pakette yok; görselde
   ezan sesi vaadi YOK.
 - Pazarlama: `scripts/generate-store-screenshots.sh` → `fastlane/html-screens/frames/*.html`
   (1–3 tek panorama: gündüz → iftar → gece, altın "gün yayı" imzası). ASC sırası:
-  1-hero, 2-ramazan, 3-widget, 4-watch, 5-bildirim, 6-kible, 7-aylik, 8-kaza.
-  Ramazan kareleri (2, 5) sezon dışında da gösterilebilir; tarih 2027 Ramazan'ıdır.
+  1-hero, 2-ramazan, 3-bildirim, 4-widget, 5-watch, 6-kible, 7-aylik, 8-kaza.
+  Kare HTML'leri `scripts/store-frames.py` ile üretilir (yerleşim/metin oradan değişir).
+  4-widget telefonsuz yakın plan (gerçek widget render'ları), 3 ve 6 iki panelli; 7-aylik gerçek
+  Diyanet Berlin verisi (`-uiTestSeedBerlin`, ezanvakti ilçe 11002).
+  Ramazan kareleri (2, 3) sezon dışında da gösterilebilir; tarih 2027 Ramazan'ıdır.
 
 ## Mağaza metinleri
 
