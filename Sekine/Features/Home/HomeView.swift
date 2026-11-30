@@ -247,7 +247,9 @@ struct HomeView: View {
                 if let time = today?.time(for: prayer) {
                     let isNext = next?.prayer == prayer &&
                         planCalendar.isDate(next?.date ?? .distantPast, inSameDayAs: now)
-                    let isCurrent = current?.prayer == prayer &&
+                    // Güneş doğduktan sonra içinde bulunulan bir namaz vakti yoktur (Güneş
+                    // namaz vakti değil): o aralıkta yalnızca sıradaki vakit (Öğle) vurgulanır.
+                    let isCurrent = current?.prayer == prayer && prayer.isNotifiable &&
                         planCalendar.isDate(current?.date ?? .distantPast, inSameDayAs: now)
                     HStack {
                         Image(systemName: prayer.systemImage)
