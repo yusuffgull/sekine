@@ -17,8 +17,8 @@ def page(name, cls, style, head, sub, main, bg=''):
 </body></html>
 ''')
 def pano(x): return f'<img class="abs" src="panorama.svg" style="left:{x}px;top:0;width:3960px;height:2868px">'
-def device(src,w,left,top,rot=0,z=2,extra=''):
-    return f'<div class="device" style="--w:{w}px;left:{left}px;top:{top}px;transform:rotate({rot}deg);z-index:{z}"><img src="assets/{src}">{extra}</div>'
+def device(src,w,left,top,rot=0,z=2,extra='',cls='',style=''):
+    return f'<div class="device {cls}" style="--w:{w}px;left:{left}px;top:{top}px;transform:rotate({rot}deg);z-index:{z};{style}"><img src="assets/{src}">{extra}</div>'
 def crop(src,x,y,cw,ch,s,left,top,r=60,z=5,style=''):
     return f'<div class="crop" style="--x:{x};--y:{y};--cw:{cw};--ch:{ch};--s:{s};--r:{r};left:{left}px;top:{top}px;background-image:url(assets/{src});z-index:{z};{style}"></div>'
 def strip(src,x,y,cw,ch,s):
@@ -32,7 +32,8 @@ ARC='<svg class="abs" style="left:0;top:0" width="1320" height="2868"><path d="{
 # 1 Vaat — device sized so the canvas ends right under Yatsı (no cut share line)
 page('1-hero','', '', 'Reklamsız.<br>Takipsiz.<br><em>Sadece namaz vakti.</em>',
      'Diyanet uyumlu vakitler, vakit bildirimi ve kıble — hesap açmadan.',
-     device('raw-home.png',1120,100,872,0,1), pano(0))
+     '<div class="abs" style="left:110px;top:800px;padding:14px 30px;border-radius:40px;background:rgba(31,110,90,.10);border:2px solid rgba(31,110,90,.28);color:#1F6E5A;font-size:36px;font-weight:700;letter-spacing:1px;z-index:6">Hesap yok · Veri cihazda</div>'
+     + device('raw-home.png',1200,60,900,0,1,cls='fade-bottom',style='--fade:44%'), pano(0))
 
 # 2 Ramazan — exact card crop + clean imsakiye table, below the arc labels
 s2=0.932
@@ -40,22 +41,21 @@ table=(f'<div class="abs" style="left:90px;top:1790px;width:{round(1224*s2)}px;b
        + strip('raw-imsakiye.png',48,400,1224,100,s2) + strip('raw-imsakiye.png',48,1441,1224,734,s2) + '</div>'
        '<div class="abs" style="left:96px;top:1712px;color:rgba(251,246,234,.86);font-size:40px;font-weight:700;letter-spacing:6px;z-index:5">RAMAZAN İMSAKİYESİ · İSTANBUL</div>')
 page('2-ramazan','night','', "Ramazan'da<br><em>iftar sayacı</em>",
-     'Sahur ve iftar geri sayımı, oruç takibi ve 30 günlük imsakiye.',
+     'Sahur ve iftar geri sayımı, oruç takibi ve Ramazan boyu imsakiye.',
      crop('raw-ramadan.png',48,522,1224,768,s2,90,930,r=76,style=SH)+table, pano(-1320))
 
 # 3 Bildirim — two clear panels: the lock screen (phone) and the sound setting (outside it)
 lock=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;transform-origin:0 0;transform:scale(var(--ls));'
  'background:radial-gradient(1500px 1800px at 30% 15%, #2C6B58 0%, #14453A 45%, #0A241E 80%, #061410 100%);overflow:hidden;font-family:-apple-system,sans-serif">'
- '<div class="abs" style="left:471px;top:41px;width:375px;height:111px;border-radius:56px;background:#000"></div>'
  '<svg class="abs" style="left:930px;top:66px" width="270" height="56" viewBox="0 0 270 56" fill="#fff">'
  '<rect x="0" y="34" width="11" height="16" rx="3"/><rect x="17" y="25" width="11" height="25" rx="3"/><rect x="34" y="15" width="11" height="35" rx="3"/><rect x="51" y="5" width="11" height="45" rx="3"/>'
  '<path d="M108 50 l-9-10 a13 13 0 0 1 18 0z"/><path d="M90 31 a26 26 0 0 1 36 0 l-6 6.5 a17 17 0 0 0 -24 0z"/><path d="M81 21.5 a39 39 0 0 1 54 0 l-6 6.5 a30 30 0 0 0 -42 0z"/>'
  '<rect x="156" y="9" width="92" height="40" rx="12" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3.5"/><rect x="162" y="15" width="80" height="28" rx="7"/><rect x="252" y="21" width="6" height="16" rx="3" fill-opacity=".45"/></svg>'
  '<div class="abs" style="left:0;right:0;top:300px;text-align:center;color:rgba(255,248,232,.9);font-size:64px;font-weight:600">20 Şubat Cumartesi</div>'
  '<div class="abs" style="left:0;right:0;top:350px;text-align:center;color:rgba(255,248,232,.96);font-size:330px;font-weight:700;letter-spacing:-8px;line-height:1.1;font-family:\'SF Pro Rounded\',-apple-system,sans-serif">16:30</div>'
- '<div class="abs" style="left:42px;top:1925px;width:1236px;height:300px;border-radius:84px;background:rgba(20,24,22,.72);display:flex;align-items:center;justify-content:center">'
+ '<div class="abs" style="left:42px;top:1880px;width:1236px;height:300px;border-radius:84px;background:rgba(20,24,22,.72);display:flex;align-items:center;justify-content:center">'
  '<img src="assets/raw-live-activity.png" style="width:1110px;display:block"></div>'
- '<div class="abs" style="left:42px;top:2250px;width:1236px;height:220px;border-radius:72px;background:rgba(235,240,236,.20);display:flex;align-items:center;padding:0 48px;gap:36px">'
+ '<div class="abs" style="left:42px;top:2205px;width:1236px;height:220px;border-radius:72px;background:rgba(235,240,236,.20);display:flex;align-items:center;padding:0 48px;gap:36px">'
  '<img src="assets/icon-1024.png" style="width:114px;height:114px;border-radius:26px;display:block">'
  '<div style="flex:1;color:#fff"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:46px;font-weight:600">İkindi Vakti</span>'
  '<span style="font-size:38px;color:rgba(255,255,255,.62)">9 dk önce</span></div><div style="font-size:46px;margin-top:6px;color:rgba(255,255,255,.92)">İkindi vakti girdi.</div></div></div>'
@@ -64,22 +64,22 @@ lock=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;tra
  '<div class="abs" style="left:1044px;top:2588px;width:150px;height:150px;border-radius:75px;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center">'
  '<svg width="74" height="58" viewBox="0 0 26 20"><path d="M2 5h5l2-3h8l2 3h5v13H2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="11" r="4" fill="none" stroke="#fff" stroke-width="2"/></svg></div>'
  '<div class="abs" style="left:510px;top:2810px;width:300px;height:15px;border-radius:8px;background:rgba(255,255,255,.8)"></div></div>')
-w3=760; s3=(w3-2*w3*0.022)/1320
-dev3=(f'<div class="device" style="--w:{w3}px;left:{(1320-w3)//2}px;top:672px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s3:.4f}">{lock}</div></div>')
-panel=('<div class="abs" style="left:96px;top:2378px;color:rgba(251,246,234,.86);font-size:38px;font-weight:700;letter-spacing:6px;z-index:5">AYARLAR · BİLDİRİMLER</div>'
-       + crop('raw-settings.png',62,992,1195,290,0.95,92,2450,r=60,z=6,style=SH))
+w3=960; s3=(w3-2*w3*0.022)/1320
+dev3=(f'<div class="device" style="--w:{w3}px;left:{(1320-w3)//2}px;top:1030px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s3:.4f}">{lock}</div></div>')
+panel=('<div class="abs" style="left:110px;top:690px;color:rgba(251,246,234,.86);font-size:34px;font-weight:700;letter-spacing:6px;z-index:5">AYARLAR · BİLDİRİMLER</div>'
+       + crop('raw-settings.png',62,673,1195,148,0.8,182,742,r=46,z=6,style=SH)
+       + crop('raw-settings.png',62,1159,1195,148,0.8,182,876,r=46,z=6,style=SH))
 page('3-bildirim','night','', 'Vakit girince<br><em>haber verir</em>',
      "Bildirim sesini siz seçin; Ramazan'da kilit ekranında iftar sayacı.",
      dev3+panel, pano(-2640))
 
-# 4 Widget — close-up of the real widget renders, no phone
-page('4-widget','night',DARK, 'Ana ekranınızda<br><em>sıradaki vakit</em>',
+# 5 Widget — the real home screen (icons + widgets) at its own moment, 14:40 before İkindi
+page('5-widget','night',DARK, 'Ana ekranınızda<br><em>sıradaki vakit</em>',
      "Geri sayımlı widget'lar: küçük ve orta boy.",
-     crop('raw-widgets-home.png',101,291,1120,514,1.07,61,860,r=66,style=SH)
-     + crop('raw-widgets-home.png',101,943,514,514,1.8,197,1540,r=66,z=6,style=SH),
+     device('raw-widgets-home.png',1000,160,690,0,2),
      ARC.format(d='M-120 2700 Q660 300 1440 2700',o='.85'))
 
-# 5 Watch — clean vector Apple Watch-style case (no Apple assets), live capture at the demo moment
+# 6 Watch — clean vector Apple Watch-style case (no Apple assets), live capture at the demo moment
 cw,ch=1000,1180; cl=(1320-cw)//2-24; ct=900; ins=86; sw=cw-2*ins; ws=sw/422
 band=lambda top,h,fade: (f'<div class="abs" style="left:{cl+round(cw*0.13)}px;top:{top}px;width:{round(cw*0.74)}px;height:{h}px;'
       'background:linear-gradient(90deg,#173029,#24453c 50%,#173029);'
@@ -98,31 +98,31 @@ watch=(band(720,ct-720+120,True) + band(ct+ch-120,2868-(ct+ch-120),False) + hole
   '<div class="abs" style="left:0;top:0;right:0;bottom:0;border-radius:250px;background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,0) 35%);pointer-events:none"></div></div>'
   f'<div class="abs" style="left:{cl+cw-18}px;top:{ct+300}px;width:64px;height:170px;border-radius:18px;background:repeating-linear-gradient(180deg,#6a6e72 0 6px,#3a3d40 6px 12px);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25);z-index:2"></div>'
   f'<div class="abs" style="left:{cl+cw-10}px;top:{ct+560}px;width:36px;height:230px;border-radius:16px;background:linear-gradient(90deg,#2a2d30,#55595d,#2a2d30);z-index:2"></div>')
-page('5-watch','',LIGHT, 'Vakit<br><em>bileğinizde</em>',
+page('6-watch','',LIGHT, 'Vakit<br><em>bileğinizde</em>',
      "Sıradaki vakit, geri sayım ve günün vakitleri. Apple Watch uygulaması Premium'a dahildir.",
      watch, ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='1'))
 
 # 6 Kıble — full phone (tab bar uncut) + separate kıble saati card
-kcard=(f'<div class="abs" style="left:90px;top:2512px;width:1140px;height:290px;border-radius:64px;background:#FFFDF8;{SHL};display:flex;align-items:center;gap:44px;padding:0 64px;z-index:5">'
+kcard=(f'<div class="abs" style="left:90px;top:2530px;width:1140px;height:290px;border-radius:64px;background:#FFFDF8;{SHL};display:flex;align-items:center;gap:44px;padding:0 64px;z-index:5">'
   '<svg width="150" height="150" viewBox="0 0 100 100"><circle cx="50" cy="50" r="20" fill="#C9A45C"/><g stroke="#C9A45C" stroke-width="7" stroke-linecap="round">'
   + ''.join(f'<line x1="{50+31*__import__("math").cos(a*0.7854):.1f}" y1="{50+31*__import__("math").sin(a*0.7854):.1f}" x2="{50+43*__import__("math").cos(a*0.7854):.1f}" y2="{50+43*__import__("math").sin(a*0.7854):.1f}"/>' for a in range(8))
   + '</g></svg><div><div style="font-size:44px;font-weight:700;letter-spacing:5px;color:#9A7A3A">KIBLE SAATİ · İSTANBUL</div>'
   '<div style="font-size:120px;font-weight:800;color:#10302A;line-height:1.05;font-variant-numeric:tabular-nums">10:59</div>'
   '<div style="font-size:40px;color:rgba(16,48,42,.72)">Bu saatte güneşe dönün: tam kıble (152°)</div></div></div>')
-page('6-kible','',LIGHT, 'Pusula olmadan kıble:<br><em>güneşe dönün</em>',
+page('7-kible','night',DARK, 'Kıbleyi bulun;<br><em>pusula yoksa<br>güneşe dönün</em>',
      'Kıble yönü derecesiyle; kıble saati her gün konumunuza göre hesaplanır.',
-     device('raw-qibla.png',820,250,690,0,2)+kcard,
-     ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='1'))
+     device('raw-qibla.png',780,270,800,0,2)+kcard,
+     ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 7 Aylık — Berlin, real Diyanet data; location chip from the app's own Bugün header
-chip=crop('raw-home-berlin.png',360,255,600,215,1.0,360,700,r=60,z=6,style=SH)
-page('7-aylik','night',DARK, 'Aylık vakitler,<br><em>tek bakışta</em>',
+chip=crop('raw-home-berlin.png',360,250,600,240,1.0,360,700,r=60,z=6,style=SHL)
+page('4-aylik','',LIGHT, 'Aylık vakitler,<br><em>tek bakışta</em>',
      "Türkiye ve Avrupa'da Diyanet uyumlu vakitler. Örnek: Berlin, Aralık 2026.",
      chip+device('raw-monthly-berlin.png',1080,120,960,-3,3),
      ARC.format(d='M-200 2300 Q660 -500 1520 2300',o='.9'))
 
 # 8 Kaza — large device close-up (bleeds left/right), no empty bottom
 page('8-kaza','',LIGHT, 'Kaza borcunuzu<br><em>takip edin</em>',
-     'Kıldıkça azalır, seriniz büyür. Veri cihazınızda kalır.',
-     device('raw-kaza.png',1400,-40,700,0,2,cover(1985,'#F4F4F8')),
+     'Kıldıkça azalır, seriniz büyür. Vakitler, bildirimler, kıble ve kaza sayacı ücretsiz.',
+     device('raw-kaza.png',1200,60,760,0,2,cover(1985,'#F7F4EE'),cls='fade-bottom',style='--fade:70%'),
      ARC.format(d='M-100 2200 Q660 -200 1420 2200',o='1'))

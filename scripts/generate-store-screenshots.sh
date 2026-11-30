@@ -27,7 +27,7 @@ cp store/screenshots/raw-*.png store/screenshots-watch/watch-home.png \
 # Replace the previous set entirely (names changed with the 1.11 redesign).
 rm -f store/screenshots-marketing/*.png store/screenshots-marketing-6.5/*.png
 
-for f in 1-hero 2-ramazan 3-bildirim 4-widget 5-watch 6-kible 7-aylik 8-kaza; do
+for f in 1-hero 2-ramazan 3-bildirim 4-aylik 5-widget 6-watch 7-kible 8-kaza; do
   swift scripts/html-to-png.swift "$frames/$f.html" "$work/$f.png" 1320 2868
   # WKWebView snapshots at the display's backing scale (2x); normalize to exact ASC sizes.
   sips -z 2868 1320 "$work/$f.png" --out "store/screenshots-marketing/$f.png" >/dev/null

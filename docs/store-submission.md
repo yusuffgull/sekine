@@ -69,9 +69,11 @@ tekrarlanan adımların ve değişmeyen referans bilgilerin listesi.
   ezan sesi vaadi YOK.
 - Pazarlama: `scripts/generate-store-screenshots.sh` → `fastlane/html-screens/frames/*.html`
   (1–3 tek panorama: gündüz → iftar → gece, altın "gün yayı" imzası). ASC sırası:
-  1-hero, 2-ramazan, 3-bildirim, 4-widget, 5-watch, 6-kible, 7-aylik, 8-kaza.
+  1-hero, 2-ramazan, 3-bildirim, 4-aylik, 5-widget, 6-watch, 7-kible, 8-kaza
+  (1-3 panorama; sonra krem/koyu sırayla). Tüm telefon karelerinde aynı çerçeve + Dynamic Island
+  (base.css). 5-widget kendi anı: 14:40, İkindi öncesi.
   Kare HTML'leri `scripts/store-frames.py` ile üretilir (yerleşim/metin oradan değişir).
-  4-widget telefonsuz yakın plan (gerçek widget render'ları), 3 ve 6 iki panelli; 7-aylik gerçek
+  3 ve 7 iki panelli; 4-aylik gerçek
   Diyanet Berlin verisi (`-uiTestSeedBerlin`, ezanvakti ilçe 11002).
   Ramazan kareleri (2, 3) sezon dışında da gösterilebilir; tarih 2027 Ramazan'ıdır.
 

@@ -82,3 +82,16 @@ body {
   fill: var(--gold); font-size: 30px; font-weight: 700; letter-spacing: 5px;
   font-family: -apple-system, "SF Pro Text", sans-serif;
 }
+
+/* Same phone in every frame: Dynamic Island drawn on the frame (screenshots don't include it).
+   Capture coords: x 471, y 41, 375x111 on a 1320-wide screen. */
+.device::after {
+  content: ""; position: absolute; z-index: 3;
+  --sc: calc((var(--w) - var(--w) * 0.044) / 1320);
+  left: calc(var(--w) * 0.022 + 471 * var(--sc));
+  top: calc(var(--w) * 0.022 + 41 * var(--sc));
+  width: calc(375 * var(--sc)); height: calc(111 * var(--sc));
+  border-radius: calc(56 * var(--sc)); background: #000;
+}
+/* Phone that dissolves into the background (hero / kaza): focus on the top of the screen. */
+.fade-bottom { -webkit-mask-image: linear-gradient(180deg, #000 var(--fade, 70%), transparent 100%); }

@@ -76,9 +76,12 @@ shot raw-monthly-berlin 10 -uiTestSeedBerlin -uiTestNow 2026-12-10T10:30:00+01:0
 # Berlin replaced the saved location: reinstall so the widgets show İstanbul again.
 xcrun simctl uninstall "$SIM" "$BID"
 xcrun simctl install "$SIM" "$APP"
-# Leave the app on Bugün at the demo moment; add the widgets by hand now (see
-# docs/store-submission.md) and capture raw-widgets-home.png within a minute or two.
+# Widgets (frame 5) use their own moment so their data does not repeat frame 1: 14:40, before
+# İkindi 15:22. Leave the app published at that moment, add the widgets by hand (see
+# docs/store-submission.md), relaunch once more right before capturing raw-widgets-home.png.
+W="-uiTestSeedIstanbul -uiTestNow 2026-12-10T14:40:00+03:00"
+bar 14:40
 # shellcheck disable=SC2086
-xcrun simctl launch "$SIM" "$BID" -growth.significantOpenCount 0 $D >/dev/null
+xcrun simctl launch "$SIM" "$BID" -growth.significantOpenCount 0 $W >/dev/null
 sleep 10
 echo "OK: raw captures in $OUT"
