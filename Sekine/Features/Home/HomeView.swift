@@ -117,7 +117,7 @@ struct HomeView: View {
                     .font(SekineFont.row(settings.fontScale))
                     .foregroundStyle(Palette.accent)
             }
-            Text(Self.dateFormatter.string(from: RamadanInfo.displayNow()))
+            Text(Self.dateString(RamadanInfo.displayNow(), in: planTimeZone))
                 .font(SekineFont.caption(settings.fontScale))
                 .foregroundStyle(Palette.textSecondary)
             // Ramazan kartıyla AYNI plandan (DEBUG zorlamasında da tutarlı görünsün).
@@ -179,7 +179,7 @@ struct HomeView: View {
                 .font(SekineFont.hugeTime(settings.fontScale))
                 .foregroundStyle(Palette.textPrimary)
 
-                Text(Self.timeFormatter.string(from: next.date))
+                Text(hm(next.date))
                     .font(SekineFont.row(settings.fontScale))
                     .foregroundStyle(Palette.accent)
 
@@ -220,7 +220,7 @@ struct HomeView: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Self.timeFormatter.string(from: next.date))
+                Text(hm(next.date))
                     .font(SekineFont.row(settings.fontScale).monospacedDigit().weight(.bold))
                     .foregroundStyle(Palette.accent)
                 Text(ramadanPhase == .untilIftar ? "İftar vakti" : "Sahur sonu")
@@ -246,9 +246,9 @@ struct HomeView: View {
             ForEach(Prayer.ordered) { prayer in
                 if let time = today?.time(for: prayer) {
                     let isNext = next?.prayer == prayer &&
-                        Calendar.current.isDate(next?.date ?? .distantPast, inSameDayAs: now)
+                        planCalendar.isDate(next?.date ?? .distantPast, inSameDayAs: now)
                     let isCurrent = current?.prayer == prayer &&
-                        Calendar.current.isDate(current?.date ?? .distantPast, inSameDayAs: now)
+                        planCalendar.isDate(current?.date ?? .distantPast, inSameDayAs: now)
                     HStack {
                         Image(systemName: prayer.systemImage)
                             .foregroundStyle(isNext ? Palette.accent : Palette.textSecondary)
@@ -257,7 +257,7 @@ struct HomeView: View {
                             .font(SekineFont.row(settings.fontScale))
                             .foregroundStyle(Palette.textPrimary)
                         Spacer()
-                        Text(Self.timeFormatter.string(from: time))
+                        Text(hm(time))
                             .font(SekineFont.row(settings.fontScale).monospacedDigit())
                             .foregroundStyle(isNext ? Palette.accent : Palette.textPrimary)
                     }
@@ -295,18 +295,24 @@ struct HomeView: View {
     }
 
     // MARK: Formatters
-    static let timeFormatter: DateFormatter = {
+    /// Saat/tarih metinleri konumun (planın) saat diliminde — cihazınkinde değil. Widget,
+    /// aylık tablo ve paylaşım kartıyla aynı kural: İstanbul'daki cihazda Berlin seçiliyse
+    /// Berlin'in yerel vakitleri gösterilir.
+    private var planTimeZone: TimeZone { ramadanSchedule?.timeZone ?? .current }
+    private var planCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = planTimeZone
+        return cal
+    }
+    private func hm(_ date: Date) -> String { RamadanInfo.timeString(date, in: planTimeZone) }
+
+    static func dateString(_ date: Date, in timeZone: TimeZone) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "HH:mm"
-        return f
-    }()
-    static let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
+        f.timeZone = timeZone
         f.dateFormat = "d MMMM EEEE"
-        return f
-    }()
+        return f.string(from: date)
+    }
 }
 
 /// Geri sayım metni: "2 sa 14 dk 30 sn" — yaşlı kullanıcı için açık.
