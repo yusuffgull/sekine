@@ -2,7 +2,6 @@ import SwiftUI
 import CoreLocation
 #if DEBUG
 import Adhan
-import WidgetKit
 #endif
 
 @main
@@ -233,14 +232,6 @@ extension RamadanFixture {
 #endif
 
 #if DEBUG
-extension DebugClock {
-    static func publish(offset: TimeInterval) {
-        let defaults = UserDefaults(suiteName: AppGroup.identifier)
-        if offset == 0 { defaults?.removeObject(forKey: key) } else { defaults?.set(offset, forKey: key) }
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-}
-
 /// `-uiTestRenderLiveActivity`: iftar Live Activity'nin kilit ekranı gövdesini (gerçek
 /// `IftarLockScreenView`) mağaza görseli için PNG olarak Documents'a yazar. Sistem çerçevesi
 /// (kilit ekranı kartı / Dynamic Island) ekran görüntüsünde kompozisyonla eklenir.

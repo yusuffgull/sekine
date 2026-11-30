@@ -41,6 +41,8 @@ struct SekineWatchApp: App {
                                               longitude: 28.9784, diyanetDistrictID: "9541")
             settings.hasCompletedOnboarding = true
         }
+        // Komplikasyonlar da aynı "demo anı"nı göstersin (bkz. DebugClock).
+        DebugClock.publish(offset: UITestClock.offset)
         #endif
         settings.disableCrossDeviceExtraNotifications()
         watchSession.configure(settings: settings, store: store)

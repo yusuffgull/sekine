@@ -438,6 +438,10 @@ final class Store: ObservableObject, PremiumProviding {
     /// yorumlamamalı).
     @discardableResult
     func refreshEntitlements() async -> Bool {
+        #if DEBUG
+        // `-uiTestForcePremium`: StoreKit taraması (sandbox'ta boş) zorlanan durumu ezmesin.
+        if ProcessInfo.processInfo.arguments.contains("-uiTestForcePremium") { return true }
+        #endif
         refreshGeneration += 1
         let myGeneration = refreshGeneration
         guard var scan = await scanWithTimeout() else {

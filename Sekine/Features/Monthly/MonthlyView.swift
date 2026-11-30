@@ -210,7 +210,8 @@ struct MonthlyView: View {
     private var monthTitle: String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = store.schedule?.timeZone ?? .current
-        let base = cal.date(byAdding: .month, value: monthOffset, to: Date()) ?? Date()
+        let now = RamadanInfo.displayNow()
+        let base = cal.date(byAdding: .month, value: monthOffset, to: now) ?? now
         return Self.formatter("MMMM yyyy", cal.timeZone).string(from: base)
     }
 
