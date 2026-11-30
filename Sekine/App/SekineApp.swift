@@ -109,6 +109,12 @@ struct SekineApp: App {
                                               longitude: 28.9784, diyanetDistrictID: "9541")
             settings.hasCompletedOnboarding = true
         }
+        // Diaspora görseli: gerçek Diyanet Berlin verisi (ezanvakti ilçe 11002).
+        if ProcessInfo.processInfo.arguments.contains("-uiTestSeedBerlin") {
+            settings.location = SavedLocation(name: "Berlin", latitude: 52.5200,
+                                              longitude: 13.4050, diyanetDistrictID: "11002")
+            settings.hasCompletedOnboarding = true
+        }
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-uiTestFontScale"), i + 1 < args.count,
            let scale = FontScale(rawValue: args[i + 1]) {
