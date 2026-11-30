@@ -89,12 +89,14 @@ struct RamadanCard: View {
                     Task { await ReviewPrompt.askAfterPositiveMoment(settings: settings, requestReview: requestReview) }
                 }
             } label: {
-                Label(fasted ? "Bugün oruç tuttum ✓" : "Bugün oruç tuttum",
+                // İşaretli durumu ikon taşır (checkmark.circle.fill); metne ayrıca ✓ eklenmez.
+                Label("Bugün oruç tuttum",
                       systemImage: fasted ? "checkmark.circle.fill" : "circle")
                     .font(SekineFont.caption(settings.fontScale))
             }
             .buttonStyle(.bordered)
             .tint(Palette.gold)
+            .accessibilityAddTraits(fasted ? .isSelected : [])
             Text("Bu Ramazan: \(total) / \(fastingDay) gün")
                 .font(.footnote)
                 .foregroundStyle(Palette.textSecondary)
