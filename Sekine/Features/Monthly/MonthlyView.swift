@@ -63,18 +63,20 @@ struct MonthlyView: View {
                     Button { monthOffset -= 1 } label: { Image(systemName: "chevron.left") }
                         .disabled(!canGoPrev)
                 }
-                if !ramadanImsakiye.rows.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink {
-                            RamadanImsakiyeView(imsakiye: ramadanImsakiye,
-                                                placeName: settings.location?.name ?? store.schedule?.placeName ?? "")
-                        } label: { Image(systemName: "moon.stars") }
-                        .accessibilityLabel("Ramazan imsakiyesi")
-                    }
-                }
+                // İmsakiye ve "sonraki ay" tek öğede, açık aralıkla: iki ayrı öğe iOS'ta tek kapsüle
+                // sıkışıp ay simgesi ile ok birbirine yapışıyordu.
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { monthOffset += 1 } label: { Image(systemName: "chevron.right") }
-                        .disabled(!canGoNext)
+                    HStack(spacing: 22) {
+                        if !ramadanImsakiye.rows.isEmpty {
+                            NavigationLink {
+                                RamadanImsakiyeView(imsakiye: ramadanImsakiye,
+                                                    placeName: settings.location?.name ?? store.schedule?.placeName ?? "")
+                            } label: { Image(systemName: "moon.stars") }
+                            .accessibilityLabel("Ramazan imsakiyesi")
+                        }
+                        Button { monthOffset += 1 } label: { Image(systemName: "chevron.right") }
+                            .disabled(!canGoNext)
+                    }
                 }
             }
             .navigationDestination(isPresented: $openImsakiye) {
@@ -151,9 +153,9 @@ struct MonthlyView: View {
 
     private var columnHeader: some View {
         HStack(spacing: 4) {
-            Text("Gün").frame(width: 54, alignment: .leading)
+            Text("Tarih").frame(width: 54, alignment: .leading)
             ForEach(Prayer.ordered) { p in
-                Text(shortName(p)).frame(maxWidth: .infinity)
+                Text(shortName(p)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
             }
         }
         .font(.system(size: 12 * settings.fontScale.multiplier, weight: .semibold, design: .rounded))
@@ -218,7 +220,7 @@ struct MonthlyView: View {
     private func shortName(_ p: Prayer) -> String {
         switch p {
         case .fajr: return "İms"
-        case .sunrise: return "Gün"
+        case .sunrise: return "Güneş"
         case .dhuhr: return "Öğ"
         case .asr: return "İk"
         case .maghrib: return "Ak"
