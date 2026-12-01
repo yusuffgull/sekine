@@ -1,7 +1,7 @@
 # Generates fastlane/html-screens/frames/*.html (the 8 store frames). Run before
 # scripts/generate-store-screenshots.sh whenever layout or copy changes.
 
-import os
+import os, math
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fastlane', 'html-screens', 'frames'))
 K='<div class="kicker"><svg viewBox="0 0 92 50"><path d="M6 44 Q46 -16 86 44" fill="none" stroke="#C9A45C" stroke-width="3.5" stroke-linecap="round"/><g fill="#C9A45C"><circle cx="10.8" cy="37.2" r="3"/><circle cx="18.8" cy="28.9" r="3"/><circle cx="46" cy="14" r="3.4"/><circle cx="51.6" cy="15.1" r="3"/><circle cx="57.2" cy="17.4" r="3"/><circle cx="70" cy="24.8" r="3"/></g></svg>SEKİNE</div>'
 LIGHT='background:radial-gradient(1200px 1300px at 50% 62%, #FBF8F1 0%, #F5EFE3 55%, #EAE2CF 100%)'
@@ -79,10 +79,10 @@ page('3-bildirim','night','', 'Vakit girince<br><em>haber verir</em>',
      dev3+panel, pano(-2640))
 
 # 4 Aylık — Berlin, real Diyanet data, flat (no tilt)
-chip4=crop('raw-home-berlin.png',360,250,600,240,1.0,360,690,r=60,z=6,style=SHL)
+chip4=crop('raw-home-berlin.png',360,250,600,240,1.0,360,660,r=60,z=6,style=SHL)
 page('4-aylik','',LIGHT, 'Aylık vakitler,<br><em>tek bakışta</em>',
      "Berlin'den Lyon'a, gurbette de Diyanet uyumlu vakit. Türkiye ve Avrupa'da.",
-     chip4+device('raw-monthly-berlin.png',1040,140,960,0,3),
+     chip4+device('raw-monthly-berlin.png',1040,140,1020,0,3),
      ARC.format(d='M-200 2300 Q660 -500 1520 2300',o='.9'))
 
 # 5 Widget + Apple Watch — real home screen (14:40) and the watch app at the same moment
@@ -106,33 +106,72 @@ def watch_html(cl,ct,cw,clock):
       f'<div class="abs" style="left:{cl+cw-round(10*k)}px;top:{ct+round(560*k)}px;width:{round(36*k)}px;height:{round(230*k)}px;border-radius:{round(16*k)}px;background:linear-gradient(90deg,#2a2d30,#55595d,#2a2d30);z-index:2"></div>')
 prem=('<div class="abs" style="left:700px;top:1810px;width:540px;text-align:center;z-index:6"><span style="white-space:nowrap;display:inline-block;padding:14px 30px;border-radius:44px;'
       'background:linear-gradient(135deg,#E3CB92,#C9A45C);color:#3a2a05;font-size:30px;font-weight:800;letter-spacing:2px;box-shadow:0 16px 40px rgba(0,0,0,.35)">APPLE WATCH · PREMIUM</span></div>')
+
+# Home screen composed on a brand wallpaper: the REAL widget renders (cropped from the simulator capture at
+# 14:40) + the real Sekine icon + plain generic icons (no third-party artwork).
+def ic(bg,glyph,label='',sz=245):
+    return (f'<div style="width:245px;display:flex;flex-direction:column;align-items:center;gap:12px"><div style="width:{sz}px;height:{sz}px;border-radius:{round(sz*0.23)}px;background:{bg};'
+            f'display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,.28)">{glyph}</div>'
+            f'<div style="color:#fff;font-size:42px;font-weight:500;text-shadow:0 2px 8px rgba(0,0,0,.4);height:50px">{label}</div></div>')
+G_NOTE='<svg width="130" height="130" viewBox="0 0 100 100" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M20 28h60M20 48h60M20 68h38"/></svg>'
+G_CLOCK='<svg width="140" height="140" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><path d="M50 26v26l16 10"/></svg>'
+G_SUN='<svg width="140" height="140" viewBox="0 0 100 100" fill="#fff" stroke="#fff" stroke-width="6" stroke-linecap="round"><circle cx="50" cy="50" r="17"/>'+''.join(f'<line x1="{50+27*math.cos(a*0.7854):.1f}" y1="{50+27*math.sin(a*0.7854):.1f}" x2="{50+38*math.cos(a*0.7854):.1f}" y2="{50+38*math.sin(a*0.7854):.1f}"/>' for a in range(8))+'</svg>'
+G_MAIL='<svg width="140" height="140" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"><rect x="14" y="26" width="72" height="50" rx="8"/><path d="M16 30l34 26 34-26"/></svg>'
+G_MAP='<svg width="140" height="140" viewBox="0 0 100 100" fill="#fff"><path d="M50 14c-14 0-24 10-24 24 0 18 24 46 24 46s24-28 24-46c0-14-10-24-24-24z"/><circle cx="50" cy="38" r="9" fill="#2a8f4a"/></svg>'
+G_GEAR='<svg width="140" height="140" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="9 7"><circle cx="50" cy="50" r="30"/><circle cx="50" cy="50" r="12" stroke-dasharray="none" stroke-width="7"/></svg>'
+G_PHOTO='<svg width="150" height="150" viewBox="0 0 100 100"><circle cx="38" cy="38" r="17" fill="#FF6B6B" opacity=".9"/><circle cx="62" cy="38" r="17" fill="#FFC145" opacity=".9"/><circle cx="38" cy="62" r="17" fill="#4FC3F7" opacity=".9"/><circle cx="62" cy="62" r="17" fill="#7ED957" opacity=".9"/></svg>'
+G_MUSIC='<svg width="130" height="130" viewBox="0 0 100 100" fill="#fff"><path d="M38 20l40-8v52a12 10 0 1 1-8-9V30l-24 5v39a12 10 0 1 1-8-9z"/></svg>'
+G_PHONE='<svg width="130" height="130" viewBox="0 0 100 100" fill="#fff"><path d="M28 18c5-5 12-3 14 3l4 10c1 3-1 6-4 8 3 7 9 13 16 16 2-3 5-5 8-4l10 4c6 2 7 9 2 14-8 8-18 6-28-2C32 58 20 42 20 30c0-5 3-9 8-12z"/></svg>'
+G_MSG='<svg width="140" height="140" viewBox="0 0 100 100" fill="#fff"><ellipse cx="50" cy="46" rx="36" ry="28"/><path d="M26 66l-6 16 20-10z"/></svg>'
+G_COMP='<svg width="140" height="140" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="6"><circle cx="50" cy="50" r="38"/><path d="M62 38L44 56 38 62 56 44z" fill="#fff"/></svg>'
+G_CAM='<svg width="140" height="140" viewBox="0 0 100 100" fill="#fff"><path d="M14 32h20l6-9h20l6 9h20v46H14z"/><circle cx="50" cy="55" r="15" fill="#5b6066"/></svg>'
+def dock_icon(bg,g,x): return f'<div style="position:absolute;left:{x}px;top:2575px;width:200px;height:200px;border-radius:46px;background:{bg};display:flex;align-items:center;justify-content:center;transform:scale(.8)">{g}</div>'
+SBAR=('<svg class="abs" style="left:930px;top:66px" width="270" height="56" viewBox="0 0 270 56" fill="#fff">'
+ '<rect x="0" y="34" width="11" height="16" rx="3"/><rect x="17" y="25" width="11" height="25" rx="3"/><rect x="34" y="15" width="11" height="35" rx="3"/><rect x="51" y="5" width="11" height="45" rx="3"/>'
+ '<path d="M108 50 l-9-10 a13 13 0 0 1 18 0z"/><path d="M90 31 a26 26 0 0 1 36 0 l-6 6.5 a17 17 0 0 0 -24 0z"/><path d="M81 21.5 a39 39 0 0 1 54 0 l-6 6.5 a30 30 0 0 0 -42 0z"/>'
+ '<rect x="156" y="9" width="92" height="40" rx="12" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3.5"/><rect x="162" y="15" width="80" height="28" rx="7"/><rect x="252" y="21" width="6" height="16" rx="3" fill-opacity=".45"/></svg>')
+cap=lambda x,y,t: f'<div class="abs" style="left:{x}px;top:{y}px;width:530px;text-align:center;color:#fff;font-size:42px;font-weight:500;text-shadow:0 2px 8px rgba(0,0,0,.4)">{t}</div>'
+home=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;transform-origin:0 0;transform:scale(var(--ls));overflow:hidden;font-family:-apple-system,sans-serif;'
+ 'background:radial-gradient(1700px 1900px at 72% 8%,#2F7360 0%,#16493C 38%,#0A271F 72%,#061410 100%)">'
+ '<svg class="abs" style="left:0;top:0" width="1320" height="2868"><path d="M-200 2300 Q660 -300 1520 2300" fill="none" stroke="#C9A45C" stroke-width="5" opacity=".28"/></svg>'
+ + SBAR + '<div class="abs" style="left:120px;top:52px;color:#fff;font-size:72px;font-weight:700;letter-spacing:-1px">14:40</div>'
+ + crop('raw-widgets-home.png',101,290,514,514,1,101,270,r=62,z=2,style='box-shadow:0 20px 50px rgba(0,0,0,.35)')
+ + crop('raw-widgets-home.png',101,942,1118,514,1,101,900,r=62,z=2,style='box-shadow:0 20px 50px rgba(0,0,0,.35)')
+ + cap(93,800,'Sekine') + cap(93,1438,'Sekine')
+ + f'<div class="abs" style="left:683px;top:262px;display:grid;grid-template-columns:245px 245px;gap:54px 54px">{ic("linear-gradient(160deg,#F7D45C,#E3AE1E)",G_NOTE,"Notlar",200)}{ic("#101214",G_CLOCK,"Saat",200)}{ic("linear-gradient(160deg,#4FA3F7,#2467D8)",G_SUN,"Hava",200)}{ic("linear-gradient(160deg,#8E8E93,#5b5f66)",G_CAM,"Kamera",200)}</div>'
+ + f'<div class="abs" style="left:93px;top:1600px;display:grid;grid-template-columns:repeat(4,245px);gap:0 51px">{ic("#0D2C25","<img src=assets/icon-1024.png style=width:245px;height:245px;border-radius:56px>","Sekine")}{ic("linear-gradient(160deg,#5AB2FF,#1E6FE0)",G_MAIL,"Posta")}{ic("linear-gradient(160deg,#6FD08C,#2A9F52)",G_MAP,"Harita")}<div></div>{ic("#fff",G_PHOTO,"Fotoğraf")}{ic("linear-gradient(160deg,#FF6B81,#D7263D)",G_MUSIC,"Müzik")}{ic("linear-gradient(160deg,#8E8E93,#5b5f66)",G_GEAR,"Ayarlar")}<div></div></div>'
+ + '<div class="abs" style="left:50px;top:2540px;width:1220px;height:270px;border-radius:96px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.12)"></div>'
+ + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_PHONE,130) + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_MSG,420)
+ + dock_icon('linear-gradient(160deg,#5AB2FF,#1E6FE0)',G_COMP,710) + dock_icon('linear-gradient(160deg,#9a9ea6,#60646c)',G_CAM,1000)
+ + '</div>')
+w5=900; s5=(w5-2*w5*0.022)/1320
+home_dev=(f'<div class="device" style="--w:{w5}px;left:60px;top:730px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s5:.4f}">{home}</div></div>')
 page('5-widget','night',DARK, 'Widget ve<br><em>Apple Watch</em>',
      "Ana ekranda widget, bileğinizde sıradaki vakit. Apple Watch Premium'a dahildir.",
-     device('raw-widgets-home.png',900,60,730,0,2) + watch_html(700,1950,540,'14:40') + prem,
+     home_dev + watch_html(700,1950,540,'14:40') + prem,
      ARC.format(d='M-120 2700 Q660 300 1440 2700',o='.85'))
 
 # 6 Zikir — two real screens: Tesbih and the Zikir list, layered (no phone, split layout)
 page('6-zikir','',LIGHT, 'Dijital tesbih,<br><em>zikir sayacı</em>',
      'Tur sayacı, 33 ve 99 hedefi. Esmaül Hüsna, dualar ve kaza takibi de uygulamada.',
      crop('raw-tesbih.png',50,380,1220,1380,0.74,40,780,r=70,z=5,style=SHL+';border:2px solid rgba(31,110,90,.14)')
-     + crop('raw-zikir.png',63,508,1194,1207,0.8,300,1770,r=70,z=6,style=SHL+';border:2px solid rgba(31,110,90,.14)'),
+     + crop('raw-zikir.png',63,508,1194,1207,0.8,300,1822,r=70,z=6,style=SHL+';border:2px solid rgba(31,110,90,.14)'),
      ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 7 Kıble — phone + kıble saati card placed over the screen's empty lower area (no invented UI)
-import math
 rays=''.join(f'<line x1="{50+31*math.cos(a*0.7854):.1f}" y1="{50+31*math.sin(a*0.7854):.1f}" x2="{50+43*math.cos(a*0.7854):.1f}" y2="{50+43*math.sin(a*0.7854):.1f}"/>' for a in range(8))
 kcard=(f'<div class="abs" style="left:90px;top:2273px;width:1140px;height:290px;border-radius:64px;background:#FFFDF8;{SHL};display:flex;align-items:center;gap:44px;padding:0 64px;z-index:5">'
   f'<svg width="150" height="150" viewBox="0 0 100 100"><circle cx="50" cy="50" r="20" fill="#C9A45C"/><g stroke="#C9A45C" stroke-width="7" stroke-linecap="round">{rays}</g></svg>'
   '<div><div style="font-size:44px;font-weight:700;letter-spacing:5px;color:#9A7A3A">KIBLE SAATİ · İSTANBUL</div>'
   '<div style="font-size:120px;font-weight:800;color:#10302A;line-height:1.05;font-variant-numeric:tabular-nums">11:00</div>'
   '<div style="font-size:40px;color:rgba(16,48,42,.72)">Bu saatte güneşe dönün: tam kıble (152°)</div></div></div>')
-page('7-kible','night',DARK, 'Kıbleyi bulun;<br><em>pusula yoksa<br>güneşe dönün</em>',
-     'Kıble yönü derecesiyle; kıble saati her gün konumunuza göre hesaplanır.',
+page('7-kible','night',DARK, 'Pusula yoksa<br><em>güneşe dönün</em>',
+     'Kıbleyi derecesiyle bulun; kıble saati her gün konumunuza göre hesaplanır.',
      device('raw-qibla.png',980,170,780,0,2)+kcard,
      ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 8 Kaza — real list incl. the İstatistik section (Premium), no invented UI
-pchip=('<div class="abs" style="left:720px;top:2372px;padding:10px 26px;border-radius:40px;background:linear-gradient(135deg,#E3CB92,#C9A45C);color:#3a2a05;font-size:30px;font-weight:800;letter-spacing:2px;z-index:6">GEÇMİŞ İSTATİSTİK · PREMİUM</div>')
+pchip=('<div class="abs" style="left:930px;top:2378px;padding:8px 22px;border-radius:36px;background:linear-gradient(135deg,#E3CB92,#C9A45C);color:#3a2a05;font-size:28px;font-weight:800;letter-spacing:2px;z-index:6">PREMİUM</div>')
 page('8-kaza','',LIGHT, 'Kaza borcunuzu<br><em>takip edin</em>',
      'Kıldıkça azalır, seriniz büyür. Vakitler, bildirimler, kıble ve kaza sayacı ücretsiz.',
      device('raw-kaza.png',1100,110,740,0,2,'',cls='fade-bottom',style='--fade:78%;--fade-end:90%') + pchip,
