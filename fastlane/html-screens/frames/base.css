@@ -94,4 +94,4 @@ body {
   border-radius: calc(56 * var(--sc)); background: #000;
 }
 /* Phone that dissolves into the background (hero / kaza): focus on the top of the screen. */
-.fade-bottom { -webkit-mask-image: linear-gradient(180deg, #000 var(--fade, 70%), transparent 100%); }
+.fade-bottom { -webkit-mask-image: linear-gradient(180deg, #000 var(--fade, 70%), transparent var(--fade-end, 100%)); }
