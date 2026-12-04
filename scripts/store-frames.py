@@ -171,8 +171,8 @@ page('7-kible','night',DARK, 'Pusula yoksa<br><em>güneşe dönün</em>',
      ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 8 Kaza — real list incl. the İstatistik section (Premium), no invented UI
-pchip=('<div class="abs" style="left:930px;top:2378px;padding:8px 22px;border-radius:36px;background:linear-gradient(135deg,#E3CB92,#C9A45C);color:#3a2a05;font-size:28px;font-weight:800;letter-spacing:2px;z-index:6">PREMİUM</div>')
+pchip=('<div class="abs" style="left:900px;top:2440px;padding:8px 22px;border-radius:36px;background:linear-gradient(135deg,#E3CB92,#C9A45C);color:#3a2a05;font-size:28px;font-weight:800;letter-spacing:2px;z-index:6">PREMİUM</div>')
 page('8-kaza','',LIGHT, 'Kaza borcunuzu<br><em>takip edin</em>',
      'Kıldıkça azalır, seriniz büyür. Vakitler, bildirimler, kıble ve kaza sayacı ücretsiz.',
-     device('raw-kaza.png',1100,110,740,0,2,'',cls='fade-bottom',style='--fade:78%;--fade-end:90%') + pchip,
+     device('raw-kaza.png',1040,140,740,0,2,'',cls='fade-bottom',style='--fade:79%;--fade-end:87.5%') + pchip,
      ARC.format(d='M-100 2200 Q660 -200 1420 2200',o='1'))
