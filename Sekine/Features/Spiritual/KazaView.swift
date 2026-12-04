@@ -8,7 +8,7 @@ struct KazaView: View {
     @EnvironmentObject private var store: Store
 
     @State private var showPaywall = false
-    @State private var editingPrayer: Prayer?
+    @State private var editingItem: KazaItem?
     @State private var editText = ""
 
     var body: some View {
@@ -17,8 +17,8 @@ struct KazaView: View {
                 streakBanner
             }
             Section {
-                ForEach(KazaTracker.kazaPrayers) { prayer in
-                    row(for: prayer)
+                ForEach(KazaTracker.items) { item in
+                    row(for: item)
                 }
             } header: {
                 Text("Kalan Kaza")
@@ -44,23 +44,23 @@ struct KazaView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .alert(
-            editingPrayer?.salahName ?? "",
+            editingItem?.displayName ?? "",
             isPresented: Binding(
-                get: { editingPrayer != nil },
-                set: { if !$0 { editingPrayer = nil } }
+                get: { editingItem != nil },
+                set: { if !$0 { editingItem = nil } }
             )
         ) {
             TextField("Kalan sayı", text: $editText)
                 .keyboardType(.numberPad)
-            Button("İptal", role: .cancel) { editingPrayer = nil }
+            Button("İptal", role: .cancel) { editingItem = nil }
             Button("Kaydet") {
-                if let prayer = editingPrayer, let value = Int(editText) {
-                    kaza.setRemaining(prayer, to: value)
+                if let item = editingItem, let value = Int(editText) {
+                    kaza.setRemaining(item, to: value)
                 }
-                editingPrayer = nil
+                editingItem = nil
             }
         } message: {
-            Text("Bu vakit için kalan kaza sayısını girin.")
+            Text("Bu namaz için kalan kaza sayısını girin.")
         }
     }
 
@@ -72,29 +72,29 @@ struct KazaView: View {
         }
     }
 
-    private func row(for prayer: Prayer) -> some View {
+    private func row(for item: KazaItem) -> some View {
         HStack {
-            Image(systemName: prayer.systemImage)
+            Image(systemName: item.systemImage)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 26)
-            Text(prayer.salahName)
+            Text(item.displayName)
                 .foregroundStyle(Palette.textPrimary)
                 // Ayırıcı her satırda namaz adından başlasın (sun.min.fill gibi dar ikonlarda
                 // sistem tahmini satırı tam genişliğe çekiyordu).
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             Spacer()
             Button {
-                editingPrayer = prayer
-                editText = String(kaza.remaining(for: prayer))
+                editingItem = item
+                editText = String(kaza.remaining(for: item))
             } label: {
-                Text("\(kaza.remaining(for: prayer))")
+                Text("\(kaza.remaining(for: item))")
                     .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Palette.textPrimary)
                     .frame(minWidth: 36)
             }
             .buttonStyle(.plain)
             Button {
-                kaza.logCompletion(prayer)
+                kaza.logCompletion(item)
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             } label: {
                 Text("Kıldım")
@@ -102,7 +102,7 @@ struct KazaView: View {
             }
             .buttonStyle(.bordered)
             .tint(Palette.accent)
-            .disabled(kaza.remaining(for: prayer) == 0)
+            .disabled(kaza.remaining(for: item) == 0)
         }
         .padding(.vertical, 2)
     }
