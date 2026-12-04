@@ -114,7 +114,7 @@ struct PaywallView: View {
                         // görünür. Yalnızca ömürlük varsa (ör. yıllık ürün henüz ASC'de
                         // onaylanmadan önce) tek başına birincil kalır.
                         isPrimary: store.yearlyProduct == nil,
-                        badge: valueNote.map { _ in "Uzun vadede en avantajlı" },
+                        badge: nil,
                         highlight: valueNote
                     )
                 }
@@ -185,13 +185,14 @@ struct PaywallView: View {
 
     /// Ömürlük, kaç yıllık aboneliğe denk? İki StoreKit fiyatından çalışma anında hesaplanır
     /// (fiyat uydurulmaz, sabit yazılmaz). Oran 2'nin altındaysa ya da fiyat geçersizse nil:
-    /// o zaman "uzun vadede avantajlı" iddiası da gösterilmez. En yakın tam sayıya yuvarlanır,
+    /// o zaman değer iddiası da gösterilmez. Yukarı yuvarlanır (ömürlüğü asla olduğundan
+    /// ucuz göstermez); ".99" fiyat sapmaları (4.0001 → 4) için 0.05 tolerans vardır.
     /// "≈" ile yaklaşık olduğu belirtilir.
     static func lifetimeValueNote(lifetimePrice: Decimal, yearlyPrice: Decimal) -> String? {
         guard lifetimePrice > 0, yearlyPrice > 0 else { return nil }
         let ratio = NSDecimalNumber(decimal: lifetimePrice / yearlyPrice).doubleValue
         guard ratio.isFinite, ratio >= 2 else { return nil }
-        let years = Int(ratio.rounded(.toNearestOrAwayFromZero))
+        let years = Int((ratio - 0.05).rounded(.up))
         return "≈ \(years) yıllık abonelik fiyatına"
     }
 

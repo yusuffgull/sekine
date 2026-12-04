@@ -91,15 +91,15 @@ struct ShareCardView: View {
 /// Dini bağlamda ölçülü: uygulama adı + kısa indirme ipucu, reklam dili yok.
 enum ShareCopy {
     static let footerTitle = "Sekine · Reklamsız, takipsiz namaz vakitleri"
-    static let footerHint = "App Store'da ücretsiz · “Sekine: Ezan ve Namaz Vakti”"
+    static let footerHint = "App Store'dan ücretsiz indirin · “Sekine: Ezan ve Namaz Vakti”"
 
     /// ShareLink mesajı: içerik + App Store adresi (alıcı tek dokunuşla indirebilsin).
     static func message(_ subject: String) -> String {
-        "\(subject) — Sekine, reklamsız ve takipsiz. App Store'da ücretsiz: \(SettingsView.appStoreURL().absoluteString)"
+        "\(subject) — Sekine, reklamsız ve takipsiz. App Store'dan ücretsiz indirin: \(SettingsView.appStoreURL().absoluteString)"
     }
 }
 
-/// Kartların alt bilgisi: ince ayraç, uygulama adı/vaadi, "App Store'da ücretsiz" ipucu.
+/// Kartların alt bilgisi: ince ayraç, uygulama adı/vaadi, "App Store'dan ücretsiz indirin" ipucu.
 struct ShareCardFooter: View {
     let titleSize: CGFloat
     let hintSize: CGFloat
