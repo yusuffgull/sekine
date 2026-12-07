@@ -69,9 +69,9 @@ tekrarlanan adımların ve değişmeyen referans bilgilerin listesi.
   ezan sesi vaadi YOK.
 - Pazarlama: `scripts/generate-store-screenshots.sh` → `fastlane/html-screens/frames/*.html`
   (1–3 tek panorama: gündüz → iftar → gece, altın "gün yayı" imzası). ASC sırası:
-  1-hero, 2-ramazan, 3-bildirim, 4-aylik, 5-widget, 6-watch, 7-kible, 8-kaza
+  1-hero, 2-ramazan, 3-bildirim, 4-aylik, 5-widget (widget + Apple Watch, 14:40), 6-zikir, 7-kible, 8-kaza
   (1-3 panorama; sonra krem/koyu sırayla). Tüm telefon karelerinde aynı çerçeve + Dynamic Island
-  (base.css). 5-widget kendi anı: 14:40, İkindi öncesi.
+  (base.css). 5-widget kendi anı: 14:40, İkindi öncesi; ana ekran markalı duvar kâğıdında HTML ile kurulur (gerçek widget render'ları + gerçek Sekine simgesi + üçüncü taraf telifi olmayan düz simgeler); Watch yakalaması da 14:40 (`-uiTestNow …T14:40:00+03:00`). Kıble kartındaki saat uygulamanın o günkü "Kıble saati" değerinden (gerçek tarihe bağlı) elle girilir (`store-frames.py`).
   Kare HTML'leri `scripts/store-frames.py` ile üretilir (yerleşim/metin oradan değişir).
   3 ve 7 iki panelli; 4-aylik gerçek
   Diyanet Berlin verisi (`-uiTestSeedBerlin`, ezanvakti ilçe 11002).

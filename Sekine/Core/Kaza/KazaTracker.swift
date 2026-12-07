@@ -1,8 +1,43 @@
 import Foundation
 
+/// Kaza edilebilen namazlar. `Prayer`'dan (vakit) bilinçli olarak AYRI: Vitir bir vakit
+/// değildir (vakit listesi, bildirim, widget ve takvimde yer almaz) ama Hanefi/Diyanet'e
+/// göre vaciptir ve kaza edilir.
+///
+/// Ham değerler kalıcı veri anahtarıdır (`kaza.remaining`): ilk beşi eski sürümlerin yazdığı
+/// `Prayer.rawValue` ile birebir aynıdır — değiştirilmez.
+enum KazaItem: String, CaseIterable, Identifiable, Sendable {
+    case fajr, dhuhr, asr, maghrib, isha, vitir
+
+    var id: String { rawValue }
+
+    /// Namazın adı (vaktin değil): İmsak bir vakittir, o vakitte kılınan namaz "Sabah"tır.
+    var displayName: String {
+        switch self {
+        case .fajr: return "Sabah"
+        case .dhuhr: return "Öğle"
+        case .asr: return "İkindi"
+        case .maghrib: return "Akşam"
+        case .isha: return "Yatsı"
+        case .vitir: return "Vitir"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .fajr: return Prayer.fajr.systemImage
+        case .dhuhr: return Prayer.dhuhr.systemImage
+        case .asr: return Prayer.asr.systemImage
+        case .maghrib: return Prayer.maghrib.systemImage
+        case .isha: return Prayer.isha.systemImage
+        case .vitir: return "moon.circle.fill"
+        }
+    }
+}
+
 /// Kaza namazı takibi — tamamen yerel, hiçbir yere gönderilmez.
 ///
-/// Model: her vakit için "kalan borç" sayısı (`remaining`). Kullanıcı önce ne kadar
+/// Model: her namaz (`KazaItem`) için "kalan borç" sayısı (`remaining`). Kullanıcı önce ne kadar
 /// kaza namazı borcu olduğunu girer (`addDebt`), sonra kıldıkça düşer (`logCompletion`).
 /// Ücretsiz: sayaçlar + seri (streak). Premium: geçmiş istatistik (`recentCompletions`).
 ///
@@ -10,12 +45,10 @@ import Foundation
 /// ile aynı desen: kendi başına test edilebilir, tek sorumluluklu bir mağaza.
 @MainActor
 final class KazaTracker: ObservableObject {
-    /// Güneş bir namaz vakti değildir; kaza kapsamı dışında (bkz. `Prayer.isNotifiable`
-    /// ile aynı gerekçe, farklı bir amaç için ayrı tutuldu — ileride birbirinden
-    /// bağımsız değişebilirler).
-    static let kazaPrayers: [Prayer] = Prayer.ordered.filter { $0 != .sunrise }
+    /// Listelenen namazlar (sırasıyla).
+    static let items = KazaItem.allCases
 
-    @Published private(set) var remaining: [Prayer: Int] {
+    @Published private(set) var remaining: [KazaItem: Int] {
         didSet { saveRemaining() }
     }
 
@@ -41,23 +74,23 @@ final class KazaTracker: ObservableObject {
         self.completionLog = Self.loadLog(defaults)
     }
 
-    /// Toplam kalan kaza (tüm vakitler).
+    /// Toplam kalan kaza (tüm namazlar, Vitir dahil).
     var totalRemaining: Int { remaining.values.reduce(0, +) }
 
-    func remaining(for prayer: Prayer) -> Int { remaining[prayer] ?? 0 }
+    func remaining(for item: KazaItem) -> Int { remaining[item] ?? 0 }
 
     /// Kullanıcı ilk kurulumda/istediğinde borcunu artırır (ör. "500 öğle kazam var").
-    func addDebt(_ prayer: Prayer, count: Int = 1) {
+    func addDebt(_ item: KazaItem, count: Int = 1) {
         guard count > 0 else { return }
-        remaining[prayer, default: 0] += count
+        remaining[item, default: 0] += count
     }
 
     /// Bir kaza namazı kılındığında çağrılır: borç 1 azalır (0'ın altına inmez) ve
     /// bugünün tarihi kayda geçer (seri + istatistik için). Borç zaten 0'sa yine de
     /// kayda geçer — kullanıcı "nafile kaza" da kılmış olabilir, seri bunu saymalı.
-    func logCompletion(_ prayer: Prayer) {
-        let current = remaining[prayer, default: 0]
-        remaining[prayer] = max(0, current - 1)
+    func logCompletion(_ item: KazaItem) {
+        let current = remaining[item, default: 0]
+        remaining[item] = max(0, current - 1)
         completionLog.append(Date())
         if completionLog.count > Self.maxLogEntries {
             completionLog.removeFirst(completionLog.count - Self.maxLogEntries)
@@ -66,8 +99,8 @@ final class KazaTracker: ObservableObject {
 
     /// Belirli bir vakit için borcu doğrudan ayarlar (ör. kullanıcı ayarlar ekranında
     /// tam sayıyı elden düzeltmek isterse). Negatif değer 0'a sabitlenir.
-    func setRemaining(_ prayer: Prayer, to value: Int) {
-        remaining[prayer] = max(0, value)
+    func setRemaining(_ item: KazaItem, to value: Int) {
+        remaining[item] = max(0, value)
     }
 
     /// Kaç FARKLI günde en az bir kaza kılınmış, art arda (bugün veya dünden başlayarak
@@ -108,8 +141,8 @@ final class KazaTracker: ObservableObject {
     #if DEBUG
     /// `-uiTestSeedKaza`: mağaza ekran görüntüsü için örnek borç + son 5 günde tamamlama.
     func seedForUITest() {
-        for (prayer, n) in [(Prayer.fajr, 12), (.dhuhr, 30), (.asr, 18), (.maghrib, 7), (.isha, 21)] {
-            setRemaining(prayer, to: n)
+        for (item, n) in [(KazaItem.fajr, 12), (.dhuhr, 30), (.asr, 18), (.maghrib, 7), (.isha, 21), (.vitir, 9)] {
+            setRemaining(item, to: n)
         }
         completionLog = (0..<5).compactMap { calendar.date(byAdding: .day, value: -$0, to: Date()) }
     }
@@ -127,11 +160,13 @@ final class KazaTracker: ObservableObject {
         defaults.set(raw, forKey: Keys.log)
     }
 
-    private static func loadRemaining(_ d: UserDefaults) -> [Prayer: Int] {
+    /// Eski veri (beş anahtar) olduğu gibi okunur; olmayan `vitir` 0 sayılır, tanınmayan
+    /// anahtarlar atlanır.
+    private static func loadRemaining(_ d: UserDefaults) -> [KazaItem: Int] {
         let raw = d.dictionary(forKey: Keys.remaining) as? [String: Int] ?? [:]
-        var out: [Prayer: Int] = [:]
+        var out: [KazaItem: Int] = [:]
         for (k, v) in raw {
-            if let p = Prayer(rawValue: k) { out[p] = v }
+            if let item = KazaItem(rawValue: k) { out[item] = v }
         }
         return out
     }

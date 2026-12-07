@@ -36,8 +36,8 @@ final class ShareCardTests: XCTestCase {
         let text = ShareCopy.message("Bugünün namaz vakitleri")
         XCTAssertTrue(text.hasPrefix("Bugünün namaz vakitleri"))
         XCTAssertTrue(text.contains("https://apps.apple.com/app/id6796900944"))
-        XCTAssertTrue(text.contains("App Store'da ücretsiz"))
-        XCTAssertTrue(ShareCopy.footerHint.contains("App Store'da ücretsiz"))
+        XCTAssertTrue(text.contains("App Store'dan ücretsiz indirin"))
+        XCTAssertTrue(ShareCopy.footerHint.contains("App Store'dan ücretsiz indirin"))
         XCTAssertTrue(ShareCopy.footerTitle.hasPrefix("Sekine"))
     }
 }

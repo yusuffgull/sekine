@@ -23,15 +23,6 @@ enum Prayer: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Namazın adı (vaktin değil): kaza takibi gibi "hangi namaz" sorulan yerlerde.
-    /// İmsak bir vakittir; o vakitte kılınan namaz "Sabah" namazıdır.
-    var salahName: String {
-        switch self {
-        case .fajr: return "Sabah"
-        default: return displayName
-        }
-    }
-
     var systemImage: String {
         switch self {
         case .fajr: return "moon.stars.fill"

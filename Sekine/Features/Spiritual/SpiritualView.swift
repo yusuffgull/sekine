@@ -4,6 +4,7 @@ import SwiftUI
 struct SpiritualView: View {
     @EnvironmentObject private var settings: AppSettings
     @State private var showKaza = false
+    @State private var showTesbih = false
 
     var body: some View {
         NavigationStack {
@@ -32,9 +33,11 @@ struct SpiritualView: View {
             }
             .navigationTitle("Zikir")
             .navigationDestination(isPresented: $showKaza) { KazaView() }
+            .navigationDestination(isPresented: $showTesbih) { TesbihView() }
             .task {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-uiTestShowKaza") { showKaza = true }
+                if ProcessInfo.processInfo.arguments.contains("-uiTestShowTesbih") { showTesbih = true }
                 #endif
             }
         }

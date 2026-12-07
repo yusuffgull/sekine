@@ -53,10 +53,6 @@ final class KazaTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.remaining(for: .isha), 42)
     }
 
-    func testKazaPrayersExcludesSunrise() {
-        XCTAssertFalse(KazaTracker.kazaPrayers.contains(.sunrise))
-        XCTAssertEqual(KazaTracker.kazaPrayers.count, 5)
-    }
 
     // MARK: - Kalıcılık
 
@@ -116,12 +112,57 @@ final class KazaTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.completions(inLast: 0), 0)
     }
 
-    // MARK: - Adlandırma
+    // MARK: - Adlandırma ve kapsam
 
-    /// Kaza listesi namaz adını gösterir: İmsak bir vakittir, namazı "Sabah"tır.
-    func testKazaUsesSalahNamesNotTimeNames() {
-        XCTAssertEqual(KazaTracker.kazaPrayers.map(\.salahName),
-                       ["Sabah", "Öğle", "İkindi", "Akşam", "Yatsı"])
+    /// Kaza listesi namaz adlarını gösterir (İmsak vakittir, namazı "Sabah"); Vitir Yatsı'dan sonra.
+    func testKazaItemsAreSalahNamesWithVitirLast() {
+        XCTAssertEqual(KazaTracker.items.map(\.displayName),
+                       ["Sabah", "Öğle", "İkindi", "Akşam", "Yatsı", "Vitir"])
         XCTAssertEqual(Prayer.fajr.displayName, "İmsak")   // vakit listesi değişmez
+    }
+
+    /// Vitir yalnızca kaza kalemidir: vakit türüne (liste, bildirim, widget) sızmaz.
+    func testVitirIsNotAPrayerTime() {
+        XCTAssertNil(Prayer(rawValue: "vitir"))
+        XCTAssertEqual(Prayer.allCases.count, 6)
+    }
+
+    // MARK: - Eski veri
+
+    /// Vitir öncesi sürümün yazdığı veri aynen yüklenir; Vitir 0'dan başlar, seri korunur.
+    func testLoadsDataWrittenBeforeVitir() {
+        let today = calendar.startOfDay(for: Date())
+        let log = (0..<3).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        defaults.set(["fajr": 12, "dhuhr": 30, "asr": 18, "maghrib": 7, "isha": 21], forKey: "kaza.remaining")
+        defaults.set(log.map(\.timeIntervalSince1970), forKey: "kaza.completionLog")
+
+        let tracker = makeTracker()
+
+        XCTAssertEqual(KazaTracker.items.map { tracker.remaining(for: $0) }, [12, 30, 18, 7, 21, 0])
+        XCTAssertEqual(tracker.totalRemaining, 88)
+        XCTAssertEqual(tracker.completionLog.count, 3)
+        XCTAssertEqual(tracker.currentStreak, 3)
+    }
+
+    func testUnknownStoredKeysAreIgnored() {
+        defaults.set(["sunrise": 4, "teravih": 2, "isha": 1], forKey: "kaza.remaining")
+        XCTAssertEqual(makeTracker().totalRemaining, 1)
+    }
+
+    // MARK: - Vitir
+
+    func testVitirCountsPersistAndFeedTotalsStreakAndStats() {
+        let tracker = makeTracker()
+        tracker.addDebt(.isha, count: 2)
+        tracker.addDebt(.vitir, count: 3)
+        XCTAssertEqual(tracker.totalRemaining, 5)
+
+        tracker.logCompletion(.vitir)
+
+        XCTAssertEqual(tracker.remaining(for: .vitir), 2)
+        XCTAssertEqual(tracker.remaining(for: .isha), 2)
+        XCTAssertEqual(tracker.currentStreak, 1)
+        XCTAssertEqual(tracker.completions(inLast: 7), 1)
+        XCTAssertEqual(makeTracker().remaining(for: .vitir), 2)   // kalıcı
     }
 }

@@ -197,9 +197,10 @@ final class PaywallValueNoteTests: XCTestCase {
     func testEuroPricesGiveThreeYears() {
         XCTAssertEqual(note("29.99", "9.99"), "≈ 3 yıllık abonelik fiyatına")
     }
-    func testRoundsToNearestYear() {
+    func testRoundsUpNeverUnderstatesLifetimePrice() {
+        XCTAssertEqual(note("340", "100"), "≈ 4 yıllık abonelik fiyatına")
         XCTAssertEqual(note("360", "100"), "≈ 4 yıllık abonelik fiyatına")
-        XCTAssertEqual(note("240", "100"), "≈ 2 yıllık abonelik fiyatına")
+        XCTAssertEqual(note("240", "100"), "≈ 3 yıllık abonelik fiyatına")
     }
     func testExactlyTwoIsShown() {
         XCTAssertEqual(note("200", "100"), "≈ 2 yıllık abonelik fiyatına")
