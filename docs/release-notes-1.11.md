@@ -1,6 +1,6 @@
 # 1.11 — What's New (ASC)
 
-> Vitir ve aylık tablo başlık düzeltmesi build 16'da YOK; bu notlar yeni bir build (17+) ile geçerlidir.
+> Bu notlar build 17 içindir (Vitir ve aylık tablo başlık düzeltmesi build 16'da yok).
 
 ## TR
 • Yurt dışında bir şehir seçtiğinizde Bugün ekranındaki vakitler o şehrin yerel saatiyle gösterilir.

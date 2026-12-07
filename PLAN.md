@@ -54,8 +54,10 @@ yükseltildi. İçeriği:
 - [x] Paylaşım kartları: "App Store'da ücretsiz" alt bilgisi + ShareLink mesajında App Store URL
 - [x] Puan isteği: "Bugün oruç tuttum" işaretlenince olumlu an (eşik + konum uyarısı kapısı)
 - [x] Paywall: ömürlük "≈ N yıllık abonelik fiyatına" (StoreKit fiyatlarından, oran ≥ 2), deneme kapsülü, ürün başına Aile Paylaşımı (isFamilyShareable), Ramazan'da selam satırı
-- [x] merge (main 880f162) + build 16 ASC'ye yüklendi (1 Ara)
-- [ ] ASC: sürüm, görseller, What's New, Submit (kullanıcı onaylı; giriş bekleniyor) · ASC fiyatları (₺249,99 / ₺999,99) — kullanıcı
+- [x] build 16 yüklendi (1 Ara) — GEÇERSİZ: 6 inceleme düzeltmesini içermiyor, gönderilmeyecek
+- [x] build 17 arşivlendi (7 Ara): 6 inceleme düzeltmesi + Vitir + aylık başlık düzeltmesi
+- [ ] build 17'yi ASC'ye yükle (kullanıcı onayı)
+- [ ] ASC: sürüm, görseller, What's New, Submit · ASC fiyatları (₺249,99 / ₺999,99) — kullanıcı
 
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
 > Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. 26 Kas 2026: B1–B5 + M1 + ödeme düzeltmeleri UYGULANDI (226 test yeşil, VISION/NATASHA incelemeli; ayrıntı `docs/handoff.md` 26 Kas).** **28 Kas 2026: 1.10 (15) App Review'a gönderildi (230 test yeşil).** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
