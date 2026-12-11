@@ -42,11 +42,13 @@ xcodebuild -project Sekine.xcodeproj -scheme Sekine \
 
 ## Yol Haritası
 
-- **Yayında (1.6):** vakitler, geri sayım, aylık imsakiye, kıble, bildirimler, widget'lar;
-  ücretsiz Zikir sekmesi; Apple Watch companion app; isteğe bağlı Ömürlük Premium + bağış.
-- **Sıradaki (1.7):** yıllık abonelik, yurtdışı konum + saat dilimi düzeltmesi, Ramazan modu
-  (sahur/iftar sayacı, oruç takibi, Live Activity), kaza namazı takibi, paylaşılabilir vakit kartı.
-- **Sonra:** çok aylık imsakiye (yaklaşık, etiketli), Kur'an (lisans çözülünce), ezan sesi, Android.
+- **Yayında (1.10):** vakitler, geri sayım, aylık ve çok aylık (yaklaşık, etiketli) imsakiye,
+  kıble, bildirimler, widget'lar; ücretsiz Zikir sekmesi; Apple Watch uygulaması; yurtdışı konum;
+  Ramazan modu (sahur/iftar sayacı ve hatırlatmaları, Ramazan imsakiyesi, oruç takibi, Live
+  Activity); kaza namazı takibi; paylaşılabilir vakit kartı; isteğe bağlı Premium (ömürlük veya
+  yıllık) + bağış.
+- **Sıradaki (1.11):** cila ve düzeltmeler (App Review'da).
+- **Sonra:** ezan sesi, Kur'an (lisans çözülünce), Android.
 
 Ayrıntı: `PLAN.md`.
 

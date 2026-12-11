@@ -1,5 +1,7 @@
 # Featuring nomination taslağı (Ramazan 2027) — gönderimi kullanıcı yapar
 
+> **Durum: gönderildi (20 Kas 2026)** — "Sekine 1.9 - Ramazan 2027" (App Enhancements, yayın 14 Ara, iPhone + watchOS).
+
 ASC → Featuring → Nominations. Apple Ramazan gibi etkinlikler için 6–8 hafta önceden ister:
 **en geç Aralık 2026 başı** (Ramazan başı: 8 Şubat 2027, Diyanet).
 

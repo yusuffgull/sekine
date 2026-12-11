@@ -1,4 +1,4 @@
-# In-App Events (ASC'de DRAFT olarak girildi, 4 Eki 2026 — incelemeye gönderim kullanıcı onayıyla)
+# In-App Events (4 Eki 2026 girildi; 1.9 (14) ile 20 Kas gönderildi, 21 Kas ONAYLANDI)
 
 **Tarihler Diyanet'in kendi tablosundan DOĞRULANDI** (https://vakithesaplama.diyanet.gov.tr/dinigunler.php, 2026 tablosu + icerik.php?icerik=154, 2027): Regaib/Üç Aylar 1 Receb 1448 = 10 Ara 2026 Per; Miraç 26 Receb = 4 Oca 2027 Pzt; Berat 14 Şaban = 22 Oca Cum; Ramazan başı 8 Şub Pzt; Arefe 8 Mar; Bayram 9–11 Mar. ASC'de girilen aralıklar: Regaib 10–12 Ara (yayın 28 Kas), Miraç 4–6 Oca (22 Ara), Berat 22–24 Oca (8 Oca), Ramazan'a Hazırlık 18 Oca–8 Şub (4 Oca, Premiere), Ramazan Başladı 8 Şub–9 Mar (25 Oca, Major Update). Kandil gecesi o gün AKŞAMI başlar. Görseller: `scripts/generate-event-images.sh` → `store/events/`.
 
@@ -39,4 +39,5 @@ ASC alanında).
 
 Notlar: "Reklamsız/uygunsuz reklam yok" vurgusu rakip yorum analizinin #1 bulgusuna
 (bkz. `docs/decisions.md` 2026-09-23) dayanır. Karakter sayılarını ASC girişinde tekrar
-kontrol et. Event deep link'i gerekmez (Ana ekran açılır).
+kontrol et. Event deep link'i ASC'de ZORUNLU (15 Kas 2026): kandiller `sekine://home`, Ramazan
+ikisi `sekine://monthly`.
