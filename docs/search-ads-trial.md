@@ -48,14 +48,14 @@ gitmeli). Sort Café ile aynı gün başlat. Not: Aralık'ta Ramazan kelimelerin
 
 ## Ürün sayfası cilası
 
-### Şimdi düzenlenebilir (1.9 Waiting for Review iken) — kullanıcı onayı bekliyor, YAPILMADI
+### Açıklamanın ilk satırı — YAPILDI (20 Kas 2026, 1.9 ile canlı)
 - Açıklamanın ilk satırları (aramada kullanılmaz ama "daha fazla"dan önce görünen tek metin).
   - Mevcut ilk satır: "Sekine; namaz vakitlerini sade, huzurlu ve güvenilir biçimde sunar."
   - Önerilen ilk iki satır: "Reklamsız ve takipsiz ezan vakti. Diyanet uyumlu vakitler, Ramazan imsakiyesi, sahur
     ve iftar hatırlatması." — sonra mevcut madde listesi aynen kalır.
   - 1.9'un açıklaması; 1.9 yayınlanınca canlıya çıkar, 1.8'i etkilemez.
 
-### 1.9 yayınlandıktan sonra (build gerektirmez)
+### 1.9 yayınlandıktan sonra (build gerektirmez) — YAPILDI (Promo Text 21 Kas, CPP 23 Kas onaylı)
 - Promotional Text (canlı, anında).
   - Mevcut: "Reklam yok, uygunsuz içerik yok, takip yok. Diyanet vakitleri, ailenizin tüm büyüklerine gönül
     rahatlığıyla."
@@ -66,7 +66,7 @@ gitmeli). Sort Café ile aynı gün başlat. Not: Aralık'ta Ramazan kelimelerin
   (yukarıdaki). CPP Apple incelemesinden geçer ve yalnız yayındaki sürümde olan özellikleri gösterebilir → 1.9
   yayınından sonra. Görseller hazır: `store/screenshots-marketing-6.5/` ve `store/screenshots-marketing/`.
 
-### Sonraki sürüm gerektirir (1.10)
+### Sonraki sürüm gerektirir (1.10) — 1.10 sırayı değiştirmedi; 1.11 setinde 2-ramazan 2. sırada
 - Varsayılan sayfadaki ilk 3 ekran (reklamda arama sonucunda görünen 3 portre görsel). Canlı 1.8 sırası: 1-home
   ("Reklamsız. Takipsiz. Sadece namaz vakti."), 3-qibla, 2-onboarding. Önerilen: 1-home, 6-ramadan, 3-qibla
   (onboarding en zayıf; Ocak–Mart Ramazan dönemi için 6-ramadan ikinci sıraya). Ramazan sonrası 6-ramadan geri

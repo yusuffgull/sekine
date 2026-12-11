@@ -1,5 +1,7 @@
 # Ramazan 2027 hazırlık planı (hedef: 15 Ocak'ta mağazada, Ramazan ≈ 8 Şubat 2027)
 
+> **Durum (Ara 2026):** R0, R2, R3, R5 ve R6 (mağaza) 1.9'da yayında; cihaz doğrulaması (R4) TestFlight 1.9 (14) ile yapıldı; R1 yapılmayacak; Diyanet-dışı tahmini bildirim PARK. Aşağıdaki "Boşluklar" 17 Eki durumudur.
+
 Amaç: Ramazan'da "iftar/sahur saatine en güvenilir bakılan uygulama" olmak. Mevcut: Ramazan sayacı
 (`RamadanInfo`/`RamadanCard`), oruç takibi, iftar Live Activity, yaklaşık takvim. Eksikler aşağıda.
 Kural: dini veri sessizce yanlış olmaz (bkz. memory sekine-religious-data-correctness); nazik bildirimler
