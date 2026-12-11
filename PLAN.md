@@ -57,7 +57,8 @@ yükseltildi. İçeriği:
 - [x] build 16 yüklendi (1 Ara) — GEÇERSİZ: 6 inceleme düzeltmesini içermiyor, gönderilmeyecek
 - [x] build 17 arşivlendi (7 Ara): 6 inceleme düzeltmesi + Vitir + aylık başlık düzeltmesi
 - [x] build 17 ASC'ye yüklendi (11 Ara)
-- [ ] ASC: sürüm, görseller, What's New, Submit · ASC fiyatları (₺249,99 / ₺999,99) — kullanıcı
+- [x] ASC: 1.11 sürümü, build 17, What's New TR/EN/DE, 8 görsel → App Review'a gönderildi (11 Ara)
+- [ ] ASC fiyatları (₺249,99 / ₺999,99) — kullanıcı
 
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)
 > Statik kod denetimi + 158 test yeşil. Hepsi kodda doğrulandı. **Spec (VISION incelemeli, Rev. 2): `docs/1.10-ramadan-readiness-plan.md`. 26 Kas 2026: B1–B5 + M1 + ödeme düzeltmeleri UYGULANDI (226 test yeşil, VISION/NATASHA incelemeli; ayrıntı `docs/handoff.md` 26 Kas).** **28 Kas 2026: 1.10 (15) App Review'a gönderildi (230 test yeşil).** Hedef: 1.10 en geç ~10 Oca incelemeye, 15 Oca mağazada; reklam 1.10 yayından sonra.
