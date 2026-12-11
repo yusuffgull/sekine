@@ -39,10 +39,10 @@ def chip_svg(kind):
 def chip(kind,text):
     return (f'<div style="display:flex;align-items:center;gap:12px;padding:12px 26px 12px 16px;border-radius:44px;background:rgba(31,110,90,.10);'
             f'border:2px solid rgba(31,110,90,.28);color:#1F6E5A;font-size:34px;font-weight:700">{chip_svg(kind)}{text}</div>')
-strip1='<div class="abs" style="left:110px;top:800px;display:flex;gap:20px;z-index:6">'+chip('ad','0 reklam')+chip('eye','0 takip')+chip('user','hesap yok')+'</div>'
+strip1='<div class="abs" style="left:110px;top:800px;display:flex;gap:20px;z-index:6">'+chip('ad','reklam yok')+chip('eye','takip yok')+chip('user','hesap yok')+'</div>'
 page('1-hero','', '', 'Reklamsız.<br>Takipsiz.<br><em>Sadece namaz vakti.</em>',
      'Diyanet uyumlu vakitler, vakit bildirimi ve kıble.',
-     strip1 + device('raw-home.png',1040,140,930,0,1,cls='fade-bottom',style='--fade:50%;--fade-end:78%'), pano(0))
+     strip1 + device('raw-home.png',1040,140,930,0,1,cls='fade-bottom',style='--fade:66%;--fade-end:75%'), pano(0))
 
 # 2 Ramazan — exact card crop + clean imsakiye table, below the arc labels
 s2=0.932
@@ -50,7 +50,7 @@ table=(f'<div class="abs" style="left:90px;top:1790px;width:{round(1224*s2)}px;b
        + strip('raw-imsakiye.png',48,400,1224,100,s2) + strip('raw-imsakiye.png',48,1441,1224,734,s2) + '</div>'
        '<div class="abs" style="left:96px;top:1712px;color:rgba(251,246,234,.86);font-size:40px;font-weight:700;letter-spacing:6px;z-index:5">RAMAZAN İMSAKİYESİ · İSTANBUL</div>')
 page('2-ramazan','night','', "Ramazan'da<br><em>iftar sayacı</em>",
-     'Sahur ve iftar geri sayımı, oruç takibi ve Ramazan boyu imsakiye.',
+     '<span style="color:#F3EBDD;text-shadow:0 2px 14px rgba(7,24,21,.55)">Sahur ve iftar geri sayımı, oruç takibi ve Ramazan boyu imsakiye.</span>',
      crop('raw-ramadan.png',48,522,1224,768,s2,90,930,r=76,style=SH)+table, pano(-1320))
 
 # 3 Bildirim — one message: the notification is the hero (Live Activity under it), settings panel outside the phone
@@ -63,26 +63,26 @@ lock=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;tra
  '<div class="abs" style="left:0;right:0;top:290px;text-align:center;color:rgba(255,248,232,.9);font-size:64px;font-weight:600">20 Şubat Cumartesi</div>'
  '<div class="abs" style="left:0;right:0;top:340px;text-align:center;color:rgba(255,248,232,.96);font-size:330px;font-weight:700;letter-spacing:-8px;line-height:1.1;font-family:\'SF Pro Rounded\',-apple-system,sans-serif">16:30</div>'
  '<div class="abs" style="left:42px;top:860px;width:1236px;height:340px;border-radius:90px;background:rgba(20,24,22,.72);display:flex;align-items:center;justify-content:center">'
- '<img src="assets/raw-live-activity.png" style="width:1200px;display:block"></div>'
+ '<img src="assets/raw-live-activity.png" style="width:1200px;height:auto;border-radius:0;display:block"></div>'
  '<div class="abs" style="left:42px;top:1240px;width:1236px;height:290px;border-radius:84px;background:rgba(235,240,236,.22);display:flex;align-items:center;padding:0 54px;gap:42px">'
  '<img src="assets/icon-1024.png" style="width:150px;height:150px;border-radius:34px;display:block">'
  '<div style="flex:1;color:#fff"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:58px;font-weight:600">İkindi Vakti</span>'
  '<span style="font-size:42px;color:rgba(255,255,255,.62)">9 dk önce</span></div><div style="font-size:56px;margin-top:10px;color:rgba(255,255,255,.92)">İkindi vakti girdi.</div></div></div>'
  '</div>')
 w3=1160; s3=(w3-2*w3*0.022)/1320
-dev3=(f'<div class="device fade-bottom" style="--w:{w3}px;--fade:46%;--fade-end:58%;left:{(1320-w3)//2}px;top:740px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s3:.4f}">{lock}</div></div>')
+dev3=(f'<div class="device fade-bottom" style="--w:{w3}px;--fade:50%;--fade-end:58%;left:{(1320-w3)//2}px;top:740px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s3:.4f}">{lock}</div></div>')
 panel=('<div class="abs" style="left:96px;top:2250px;color:rgba(251,246,234,.86);font-size:34px;font-weight:700;letter-spacing:6px;z-index:5">AYARLAR · BİLDİRİMLER</div>'
        + crop('raw-settings.png',62,673,1195,148,0.95,92,2306,r=52,z=6,style=SH)
        + crop('raw-settings.png',62,1159,1195,148,0.95,92,2460,r=52,z=6,style=SH))
 page('3-bildirim','night','', 'Vakit girince<br><em>haber verir</em>',
-     "Vakti girince bildirim; Ramazan'da iftar sayacı kilit ekranınızda.",
+     "Her vakit için ayrı bildirim; iftar sayacı kilit ekranında.",
      dev3+panel, pano(-2640))
 
 # 4 Aylık — Berlin, real Diyanet data, flat (no tilt)
-chip4=crop('raw-home-berlin.png',360,250,600,240,1.0,360,660,r=60,z=6,style=SHL)
-page('4-aylik','',LIGHT, 'Aylık vakitler,<br><em>tek bakışta</em>',
-     "Berlin'den Lyon'a, gurbette de Diyanet uyumlu vakit. Türkiye ve Avrupa'da.",
-     chip4+device('raw-monthly-berlin.png',1040,140,1020,0,3),
+chip4=crop('raw-home-berlin.png',360,250,600,262,1.0,360,664,r=60,z=6,style=SHL)
+page('4-aylik','',LIGHT, 'Gurbette de<br><em>Diyanet vakti</em>',
+     "Berlin'den Lyon'a Diyanet uyumlu vakitler; aylık tablo tek bakışta.",
+     chip4+device('raw-monthly-berlin.png',1040,140,1020,0,3,cls='fade-bottom',style='--fade:71%;--fade-end:79%'),
      ARC.format(d='M-200 2300 Q660 -500 1520 2300',o='.9'))
 
 # 5 Widget + Apple Watch — real home screen (14:40) and the watch app at the same moment
@@ -130,19 +130,18 @@ SBAR=('<svg class="abs" style="left:930px;top:66px" width="270" height="56" view
  '<rect x="0" y="34" width="11" height="16" rx="3"/><rect x="17" y="25" width="11" height="25" rx="3"/><rect x="34" y="15" width="11" height="35" rx="3"/><rect x="51" y="5" width="11" height="45" rx="3"/>'
  '<path d="M108 50 l-9-10 a13 13 0 0 1 18 0z"/><path d="M90 31 a26 26 0 0 1 36 0 l-6 6.5 a17 17 0 0 0 -24 0z"/><path d="M81 21.5 a39 39 0 0 1 54 0 l-6 6.5 a30 30 0 0 0 -42 0z"/>'
  '<rect x="156" y="9" width="92" height="40" rx="12" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3.5"/><rect x="162" y="15" width="80" height="28" rx="7"/><rect x="252" y="21" width="6" height="16" rx="3" fill-opacity=".45"/></svg>')
-cap=lambda x,y,t: f'<div class="abs" style="left:{x}px;top:{y}px;width:530px;text-align:center;color:#fff;font-size:42px;font-weight:500;text-shadow:0 2px 8px rgba(0,0,0,.4)">{t}</div>'
+cap=lambda x,y,t,w: f'<div class="abs" style="left:{x}px;top:{y}px;width:{w}px;text-align:center;color:#fff;font-size:42px;font-weight:500;text-shadow:0 2px 8px rgba(0,0,0,.4)">{t}</div>'
 home=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;transform-origin:0 0;transform:scale(var(--ls));overflow:hidden;font-family:-apple-system,sans-serif;'
  'background:radial-gradient(1700px 1900px at 72% 8%,#2F7360 0%,#16493C 38%,#0A271F 72%,#061410 100%)">'
- '<svg class="abs" style="left:0;top:0" width="1320" height="2868"><path d="M-200 2300 Q660 -300 1520 2300" fill="none" stroke="#C9A45C" stroke-width="5" opacity=".28"/></svg>'
  + SBAR + '<div class="abs" style="left:120px;top:52px;color:#fff;font-size:72px;font-weight:700;letter-spacing:-1px">14:40</div>'
  + crop('raw-widgets-home.png',101,290,514,514,1,101,270,r=62,z=2,style='box-shadow:0 20px 50px rgba(0,0,0,.35)')
  + crop('raw-widgets-home.png',101,942,1118,514,1,101,900,r=62,z=2,style='box-shadow:0 20px 50px rgba(0,0,0,.35)')
- + cap(93,800,'Sekine') + cap(93,1438,'Sekine')
+ + cap(101,800,'Sekine',514) + cap(101,1438,'Sekine',1118)
  + f'<div class="abs" style="left:683px;top:262px;display:grid;grid-template-columns:245px 245px;gap:54px 54px">{ic("linear-gradient(160deg,#F7D45C,#E3AE1E)",G_NOTE,"Notlar",200)}{ic("#101214",G_CLOCK,"Saat",200)}{ic("linear-gradient(160deg,#4FA3F7,#2467D8)",G_SUN,"Hava",200)}{ic("linear-gradient(160deg,#8E8E93,#5b5f66)",G_CAM,"Kamera",200)}</div>'
- + f'<div class="abs" style="left:93px;top:1600px;display:grid;grid-template-columns:repeat(4,245px);gap:0 51px">{ic("#0D2C25","<img src=assets/icon-1024.png style=width:245px;height:245px;border-radius:56px>","Sekine")}{ic("linear-gradient(160deg,#5AB2FF,#1E6FE0)",G_MAIL,"Posta")}{ic("linear-gradient(160deg,#6FD08C,#2A9F52)",G_MAP,"Harita")}<div></div>{ic("#fff",G_PHOTO,"Fotoğraf")}{ic("linear-gradient(160deg,#FF6B81,#D7263D)",G_MUSIC,"Müzik")}{ic("linear-gradient(160deg,#8E8E93,#5b5f66)",G_GEAR,"Ayarlar")}<div></div></div>'
- + '<div class="abs" style="left:50px;top:2540px;width:1220px;height:270px;border-radius:96px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.12)"></div>'
- + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_PHONE,130) + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_MSG,420)
- + dock_icon('linear-gradient(160deg,#5AB2FF,#1E6FE0)',G_COMP,710) + dock_icon('linear-gradient(160deg,#9a9ea6,#60646c)',G_CAM,1000)
+ + f'<div class="abs" style="left:93px;top:1600px;display:grid;grid-template-columns:repeat(4,245px);gap:0 51px">{ic("#0D2C25","<img src=assets/icon-1024.png style=width:245px;height:245px;border-radius:56px>","Sekine")}{ic("linear-gradient(160deg,#5AB2FF,#1E6FE0)",G_MAIL,"Posta")}{ic("linear-gradient(160deg,#6FD08C,#2A9F52)",G_MAP,"Harita")}<div></div></div>'
+ + '<div class="abs" style="left:50px;top:2540px;width:860px;height:270px;border-radius:96px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.12)"></div>'
+ + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_PHONE,130) + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_MSG,380)
+ + dock_icon('linear-gradient(160deg,#5AB2FF,#1E6FE0)',G_COMP,630)
  + '</div>')
 w5=900; s5=(w5-2*w5*0.022)/1320
 home_dev=(f'<div class="device" style="--w:{w5}px;left:60px;top:730px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s5:.4f}">{home}</div></div>')
@@ -153,26 +152,23 @@ page('5-widget','night',DARK, 'Widget ve<br><em>Apple Watch</em>',
 
 # 6 Zikir — two real screens: Tesbih and the Zikir list, layered (no phone, split layout)
 page('6-zikir','',LIGHT, 'Dijital tesbih,<br><em>zikir sayacı</em>',
-     'Tur sayacı, 33 ve 99 hedefi. Esmaül Hüsna, dualar ve kaza takibi de uygulamada.',
+     'Tur sayacı, 33 ve 99 hedefi. Esmaül Hüsna ve dualar da uygulamada.',
      crop('raw-tesbih.png',50,380,1220,1380,0.74,40,780,r=70,z=5,style=SHL+';border:2px solid rgba(31,110,90,.14)')
      + crop('raw-zikir.png',63,508,1194,1207,0.8,300,1822,r=70,z=6,style=SHL+';border:2px solid rgba(31,110,90,.14)'),
      ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 7 Kıble — phone + kıble saati card placed over the screen's empty lower area (no invented UI)
 rays=''.join(f'<line x1="{50+31*math.cos(a*0.7854):.1f}" y1="{50+31*math.sin(a*0.7854):.1f}" x2="{50+43*math.cos(a*0.7854):.1f}" y2="{50+43*math.sin(a*0.7854):.1f}"/>' for a in range(8))
-kcard=(f'<div class="abs" style="left:90px;top:2273px;width:1140px;height:290px;border-radius:64px;background:#FFFDF8;{SHL};display:flex;align-items:center;gap:44px;padding:0 64px;z-index:5">'
-  f'<svg width="150" height="150" viewBox="0 0 100 100"><circle cx="50" cy="50" r="20" fill="#C9A45C"/><g stroke="#C9A45C" stroke-width="7" stroke-linecap="round">{rays}</g></svg>'
-  '<div><div style="font-size:44px;font-weight:700;letter-spacing:5px;color:#9A7A3A">KIBLE SAATİ · İSTANBUL</div>'
-  '<div style="font-size:120px;font-weight:800;color:#10302A;line-height:1.05;font-variant-numeric:tabular-nums">11:00</div>'
-  '<div style="font-size:40px;color:rgba(16,48,42,.72)">Bu saatte güneşe dönün: tam kıble (152°)</div></div></div>')
-page('7-kible','night',DARK, 'Pusula yoksa<br><em>güneşe dönün</em>',
-     'Kıbleyi derecesiyle bulun; kıble saati her gün konumunuza göre hesaplanır.',
-     device('raw-qibla.png',980,170,780,0,2)+kcard,
+# The in-screen 'Kıble saati' line is the proof; a gold ring points at it instead of a duplicate card.
+kcard=('<div class="abs" style="left:145px;top:2384px;width:1031px;height:171px;border-radius:57px;border:5px solid #C9A45C;box-shadow:0 0 0 10px rgba(201,164,92,.18),0 0 60px rgba(201,164,92,.35);z-index:5"></div>')
+page('7-kible','night',DARK, 'Kıbleyi bulun,<br><em>pusulasız bile</em>',
+     'Pusula yoksa güneşe dönün: kıble saati her gün konumunuza göre hesaplanır.',
+     device('raw-qibla.png',1180,70,890,0,2)+kcard,
      ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 8 Kaza — real list incl. the İstatistik section (Premium), no invented UI
 pchip=('<div class="abs" style="left:900px;top:2440px;padding:8px 22px;border-radius:36px;background:linear-gradient(135deg,#E3CB92,#C9A45C);color:#3a2a05;font-size:28px;font-weight:800;letter-spacing:2px;z-index:6">PREMİUM</div>')
 page('8-kaza','',LIGHT, 'Kaza borcunuzu<br><em>takip edin</em>',
-     'Kıldıkça azalır, seriniz büyür. Vakitler, bildirimler, kıble ve kaza sayacı ücretsiz.',
+     'Kıldıkça azalır, seriniz büyür.<br><span style="display:inline-block;margin-top:26px;padding:10px 26px;border-radius:40px;background:rgba(31,110,90,.10);border:2px solid rgba(31,110,90,.28);color:#1F6E5A;font-size:32px;font-weight:700;white-space:nowrap">Vakit, bildirim, kıble ve kaza sayacı ücretsiz</span>',
      device('raw-kaza.png',1040,140,740,0,2,'',cls='fade-bottom',style='--fade:79%;--fade-end:87.5%') + pchip,
      ARC.format(d='M-100 2200 Q660 -200 1420 2200',o='1'))
