@@ -56,7 +56,7 @@ yükseltildi. İçeriği:
 - [x] Paywall: ömürlük "≈ N yıllık abonelik fiyatına" (StoreKit fiyatlarından, oran ≥ 2), deneme kapsülü, ürün başına Aile Paylaşımı (isFamilyShareable), Ramazan'da selam satırı
 - [x] build 16 yüklendi (1 Ara) — GEÇERSİZ: 6 inceleme düzeltmesini içermiyor, gönderilmeyecek
 - [x] build 17 arşivlendi (7 Ara): 6 inceleme düzeltmesi + Vitir + aylık başlık düzeltmesi
-- [ ] build 17'yi ASC'ye yükle (kullanıcı onayı)
+- [x] build 17 ASC'ye yüklendi (11 Ara)
 - [ ] ASC: sürüm, görseller, What's New, Submit · ASC fiyatları (₺249,99 / ₺999,99) — kullanıcı
 
 ## 1.10 — Ramazan hazırlık denetimi bulguları (21 Kas 2026; reklamdan ÖNCE düzeltilmeli)

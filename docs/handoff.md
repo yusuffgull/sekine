@@ -1,5 +1,7 @@
 # Handoff
 
+> **11 Ara 2026:** **1.11 (17) ASC'ye YÜKLENDİ** (kullanıcı onayıyla; exportArchive "Upload succeeded", işleniyor). `main` 01a9820 ile aynı içerik. Build 16'nın yerini alır. Sırada (kullanıcı onayıyla): ASC'de 1.11 sürümü → build 17 → What's New (`docs/release-notes-1.11.md`) → görseller → Submit. Push yok.
+
 > **7 Ara 2026:** **1.11 (17) arşivlendi, ASC'ye HENÜZ YÜKLENMEDİ** (kullanıcının doğrudan onayı bekleniyor). Arşiv `~/Library/Developer/Xcode/Archives/2026-12-07/Sekine 1.11 (17).xcarchive`. `main` 9a35961: 6 inceleme düzeltmesi + Vitir + aylık tablo başlıkları + yeni mağaza seti; 252 test, Release derlemesi, ikililerde DEBUG kodu yok. **Build 16'nın yerini alır; 16'yı gönderme.** Push yok. Sırada: yükleme → ASC'de sürüm, build 17, What's New, görseller → Submit.
 
 > **5 Ara 2026 — DÜZELTME:** ASC'ye yüklenen **1.11 (16), `feat/111-polish-growth`'taki 6 inceleme düzeltmesini İÇERMİYOR** (721e65d, 46e4939, 7e257b6, 878b830, 4c0cef5, c69e2c9); `main` 880f162 yalnız `feat/111-store-screenshots`'ı birleştirmişti (main'deki 1 Ara notu "iki dal" diyor — yanlış). Bu 6 commit artık `feat/111-store-screenshots`'ta (Vitir + aylık başlık düzeltmesiyle birlikte; 252 test, iOS/watch Release derlendi). 16'yı incelemeye GÖNDERME; bu daldan build 17 gerekir.
