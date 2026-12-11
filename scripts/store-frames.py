@@ -42,7 +42,7 @@ def chip(kind,text):
 strip1='<div class="abs" style="left:110px;top:800px;display:flex;gap:20px;z-index:6">'+chip('ad','reklam yok')+chip('eye','takip yok')+chip('user','hesap yok')+'</div>'
 page('1-hero','', '', 'Reklamsız.<br>Takipsiz.<br><em>Sadece namaz vakti.</em>',
      'Diyanet uyumlu vakitler, vakit bildirimi ve kıble.',
-     strip1 + device('raw-home.png',1040,140,930,0,1,cls='fade-bottom',style='--fade:50%;--fade-end:78%'), pano(0))
+     strip1 + device('raw-home.png',1040,140,930,0,1,cls='fade-bottom',style='--fade:66%;--fade-end:75%'), pano(0))
 
 # 2 Ramazan — exact card crop + clean imsakiye table, below the arc labels
 s2=0.932
@@ -70,7 +70,7 @@ lock=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;tra
  '<span style="font-size:42px;color:rgba(255,255,255,.62)">9 dk önce</span></div><div style="font-size:56px;margin-top:10px;color:rgba(255,255,255,.92)">İkindi vakti girdi.</div></div></div>'
  '</div>')
 w3=1160; s3=(w3-2*w3*0.022)/1320
-dev3=(f'<div class="device fade-bottom" style="--w:{w3}px;--fade:46%;--fade-end:58%;left:{(1320-w3)//2}px;top:740px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s3:.4f}">{lock}</div></div>')
+dev3=(f'<div class="device fade-bottom" style="--w:{w3}px;--fade:50%;--fade-end:58%;left:{(1320-w3)//2}px;top:740px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s3:.4f}">{lock}</div></div>')
 panel=('<div class="abs" style="left:96px;top:2250px;color:rgba(251,246,234,.86);font-size:34px;font-weight:700;letter-spacing:6px;z-index:5">AYARLAR · BİLDİRİMLER</div>'
        + crop('raw-settings.png',62,673,1195,148,0.95,92,2306,r=52,z=6,style=SH)
        + crop('raw-settings.png',62,1159,1195,148,0.95,92,2460,r=52,z=6,style=SH))
@@ -80,8 +80,8 @@ page('3-bildirim','night','', 'Vakit girince<br><em>haber verir</em>',
 
 # 4 Aylık — Berlin, real Diyanet data, flat (no tilt)
 chip4=crop('raw-home-berlin.png',360,250,600,262,1.0,360,664,r=60,z=6,style=SHL)
-page('4-aylik','',LIGHT, 'Aylık vakitler,<br><em>tek bakışta</em>',
-     "Berlin'den Lyon'a, gurbette de Diyanet uyumlu vakit. Türkiye ve Avrupa'da.",
+page('4-aylik','',LIGHT, 'Gurbette de<br><em>Diyanet vakti</em>',
+     "Berlin'den Lyon'a Diyanet uyumlu vakitler; aylık tablo tek bakışta.",
      chip4+device('raw-monthly-berlin.png',1040,140,1020,0,3,cls='fade-bottom',style='--fade:71%;--fade-end:79%'),
      ARC.format(d='M-200 2300 Q660 -500 1520 2300',o='.9'))
 
@@ -138,10 +138,10 @@ home=('<div style="position:absolute;left:0;top:0;width:1320px;height:2868px;tra
  + crop('raw-widgets-home.png',101,942,1118,514,1,101,900,r=62,z=2,style='box-shadow:0 20px 50px rgba(0,0,0,.35)')
  + cap(101,800,'Sekine',514) + cap(101,1438,'Sekine',1118)
  + f'<div class="abs" style="left:683px;top:262px;display:grid;grid-template-columns:245px 245px;gap:54px 54px">{ic("linear-gradient(160deg,#F7D45C,#E3AE1E)",G_NOTE,"Notlar",200)}{ic("#101214",G_CLOCK,"Saat",200)}{ic("linear-gradient(160deg,#4FA3F7,#2467D8)",G_SUN,"Hava",200)}{ic("linear-gradient(160deg,#8E8E93,#5b5f66)",G_CAM,"Kamera",200)}</div>'
- + f'<div class="abs" style="left:93px;top:1600px;display:grid;grid-template-columns:repeat(4,245px);gap:0 51px">{ic("#0D2C25","<img src=assets/icon-1024.png style=width:245px;height:245px;border-radius:56px>","Sekine")}{ic("linear-gradient(160deg,#5AB2FF,#1E6FE0)",G_MAIL,"Posta")}{ic("linear-gradient(160deg,#6FD08C,#2A9F52)",G_MAP,"Harita")}<div></div>{ic("#fff",G_PHOTO,"Fotoğraf")}{ic("linear-gradient(160deg,#FF6B81,#D7263D)",G_MUSIC,"Müzik")}{ic("linear-gradient(160deg,#8E8E93,#5b5f66)",G_GEAR,"Ayarlar")}<div></div></div>'
- + '<div class="abs" style="left:50px;top:2540px;width:1220px;height:270px;border-radius:96px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.12)"></div>'
- + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_PHONE,130) + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_MSG,420)
- + dock_icon('linear-gradient(160deg,#5AB2FF,#1E6FE0)',G_COMP,710) + dock_icon('linear-gradient(160deg,#9a9ea6,#60646c)',G_CAM,1000)
+ + f'<div class="abs" style="left:93px;top:1600px;display:grid;grid-template-columns:repeat(4,245px);gap:0 51px">{ic("#0D2C25","<img src=assets/icon-1024.png style=width:245px;height:245px;border-radius:56px>","Sekine")}{ic("linear-gradient(160deg,#5AB2FF,#1E6FE0)",G_MAIL,"Posta")}{ic("linear-gradient(160deg,#6FD08C,#2A9F52)",G_MAP,"Harita")}<div></div></div>'
+ + '<div class="abs" style="left:50px;top:2540px;width:860px;height:270px;border-radius:96px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.12)"></div>'
+ + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_PHONE,130) + dock_icon('linear-gradient(160deg,#4CD964,#2BA84A)',G_MSG,380)
+ + dock_icon('linear-gradient(160deg,#5AB2FF,#1E6FE0)',G_COMP,630)
  + '</div>')
 w5=900; s5=(w5-2*w5*0.022)/1320
 home_dev=(f'<div class="device" style="--w:{w5}px;left:60px;top:730px;z-index:2"><div style="position:relative;width:100%;height:100%;border-radius:calc(var(--w)*0.145);overflow:hidden;--ls:{s5:.4f}">{home}</div></div>')
@@ -160,10 +160,10 @@ page('6-zikir','',LIGHT, 'Dijital tesbih,<br><em>zikir sayacı</em>',
 # 7 Kıble — phone + kıble saati card placed over the screen's empty lower area (no invented UI)
 rays=''.join(f'<line x1="{50+31*math.cos(a*0.7854):.1f}" y1="{50+31*math.sin(a*0.7854):.1f}" x2="{50+43*math.cos(a*0.7854):.1f}" y2="{50+43*math.sin(a*0.7854):.1f}"/>' for a in range(8))
 # The in-screen 'Kıble saati' line is the proof; a gold ring points at it instead of a duplicate card.
-kcard=('<div class="abs" style="left:188px;top:2128px;width:943px;height:156px;border-radius:52px;border:5px solid #C9A45C;box-shadow:0 0 0 10px rgba(201,164,92,.18),0 0 60px rgba(201,164,92,.35);z-index:5"></div>')
-page('7-kible','night',DARK, 'Pusula yoksa<br><em>güneşe dönün</em>',
-     'Kıbleyi derecesiyle bulun; kıble saati her gün konumunuza göre hesaplanır.',
-     device('raw-qibla.png',1080,120,760,0,2,cls='fade-bottom',style='--fade:68%;--fade-end:78%')+kcard,
+kcard=('<div class="abs" style="left:145px;top:2384px;width:1031px;height:171px;border-radius:57px;border:5px solid #C9A45C;box-shadow:0 0 0 10px rgba(201,164,92,.18),0 0 60px rgba(201,164,92,.35);z-index:5"></div>')
+page('7-kible','night',DARK, 'Kıbleyi bulun,<br><em>pusulasız bile</em>',
+     'Pusula yoksa güneşe dönün: kıble saati her gün konumunuza göre hesaplanır.',
+     device('raw-qibla.png',1180,70,890,0,2)+kcard,
      ARC.format(d='M-60 2500 Q660 -120 1380 2500',o='.9'))
 
 # 8 Kaza — real list incl. the İstatistik section (Premium), no invented UI
