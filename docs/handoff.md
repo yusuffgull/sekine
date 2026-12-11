@@ -7,6 +7,10 @@ herkese hemen, puan korunur). Yayında: 1.10 (15); 1.9 (14) öncesi. Yeni kod i�
 
 ## DONE
 Ayrıntı: `git log`, `docs/decisions.md`, `PLAN.md`.
+- 11 Ara 2026 (oturum 2) — Mağaza görselleri cilalandı (`store/screenshots-marketing*`, main'de): bağımsız
+  eleştirmen puanı 8,47 → **8,58, en düşük kare 8,1 (GEÇTİ, bar 8,5 / taban 8,0)**. 1.11'de ASC'de ESKİ set var
+  (inceleme sırasında kilitli); yeni set bir sonraki sürümde yüklenecek. Repo temizliği (Sekine 2.xcodeproj, eski
+  worktree, build çıktıları) ve doküman sadeleştirmesi yapıldı.
 - 11 Ara 2026 — 1.11 (17) yüklendi ve App Review'a gönderildi: What's New TR/EN/DE
   (`docs/release-notes-1.11.md`), 8 yeni görsel (1-hero…8-kaza, 1320×2868; 6.3"/6.5" ve EN/DE
   "Using Existing Assets" ile bu seti kullanıyor), Apple Watch'ta 3 çerçeveli gerçek ekran (ana, kıble, zikir).
@@ -36,6 +40,10 @@ Ayrıntı: `git log`, `docs/decisions.md`, `PLAN.md`.
 6. **Reklam kararı** — 25 Oca 2027 takvim hatırlatması; bkz. `docs/search-ads-trial.md`.
 7. **Park dalı** `feat/ramadan-estimated-notifications` (3 commit, main'e alınmadı, VISION RET) — silme;
    gerekçe `docs/ramadan-2027-plan.md`.
+8. **Sonraki sürüm görselleri** — yeni seti ASC'ye yükle. Kalan iyileştirme (isteğe bağlı): 5-widget dock altı gri
+   şerit, 7-kıble alttaki boş ekran, 2-ramazan başlığı fayda odaklı değil. Uygulama UI kusurları (yeniden çekim
+   gerektirir): kaza sayıları sağa hizalı değil + İkindi altı tam genişlik çizgi (KazaView), aylık sütun başlıklarında
+   "Güneş" tam/diğerleri kısaltma.
 
 ## BLOCKERS
 Kod tarafında yok. NEXT 1–4 kullanıcı eli gerektirir; 1.11 inceleme sonucu bekleniyor.
